@@ -48,7 +48,41 @@ jobs:
             rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_foreground.png"
           done
 
-            - name: Build Signed Release APK
+      - name: Decode Signing Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/booring.jks
+
+      - name: Bump Version & Configure Release Signing
+        env:
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          python3 - << 'PY'
+          import os, re
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          ver_code = int(os.environ["RUN_NUM"])
+          s = re.sub(r'versionCode\s+\d+', f'versionCode {ver_code}', s)
+          s = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{ver_code}"', s)
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file("booring.jks")
+                      storePassword System.getenv("KEYSTORE_PASS")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASS")
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.release"""
+          s = re.sub(r'buildTypes\s*\{\s*release\s*\{', signing_block, s, count=1)
+          p.write_text(s)
+          PY
+
+      - name: Build Signed Release APK
         working-directory: android
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
