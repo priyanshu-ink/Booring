@@ -55,8 +55,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/booring.jks
-          ls -lh android/app/booring.jks
-          keytool -list -v -keystore android/app/booring.jks -storepass "$KEYSTORE_PASS" | head -n 25
+          keytool -list -keystore android/app/booring.jks -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS"
 
       - name: Bump Version & Configure Release Signing
         env:
@@ -74,9 +73,10 @@ jobs:
               signingConfigs {
                   release {
                       storeFile file("booring.jks")
+                      storeType "PKCS12"
                       storePassword System.getenv("KEYSTORE_PASS")
                       keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASS")
+                      keyPassword System.getenv("KEYSTORE_PASS")
                   }
               }
               buildTypes {
@@ -91,12 +91,10 @@ jobs:
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.KEYSTORE_PASS }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease
           ls -la app/build/outputs/apk/release/
-
 
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
