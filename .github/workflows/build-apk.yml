@@ -54,8 +54,20 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK Artifact
+            - name: Build Signed Release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          ls -la app/build/outputs/apk/release/
+
+      - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Booring-Android-release-APK
-          path: android/app/build/outputs/apk/release/app-debug.apk
+          name: Booring-Android-Signed-APK
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
