@@ -1,0 +1,10 @@
+{
+  "appId": "com.priyanshu.booring",
+  "appName": "Booring",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#060608",
+  "android": {
+    "allowMixedContent": false
+  }
+}
