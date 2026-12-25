@@ -1,0 +1,61 @@
+name: Build Booring Android APK
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install SVG converter (librsvg2-bin)
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+
+      - name: Install npm dependencies
+        run: npm install
+
+      - name: Add Android platform (Capacitor 6)
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Generate Android Launcher Icons from icon.svg
+        run: |
+          RES="android/app/src/main/res"
+          for pair in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+            dir="${pair%%:*}"
+            size="${pair##*:}"
+            mkdir -p "$RES/$dir"
+            rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher.png"
+            rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_round.png"
+            rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Booring-Android-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
