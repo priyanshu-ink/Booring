@@ -172,7 +172,7 @@
 <body class="min-h-screen antialiased pb-24 md:pb-10">
 
   <!-- Dynamic Island Toast -->
-  <div id="toast" class="dynamic-toast flex items-center gap-2 rounded-full bg-zinc-900/95 text-white border border-amber-400/30 px-4 py-2 text-xs font-medium shadow-2xl">
+  <div id="toast" class="dynamic-toast flex items-center gap-2 rounded-full bg-zinc-900/95 text-white border border-amber-400/30 px-4 py-2 text-xs font-medium shadow-2xl max-w-[92vw]">
     <span class="h-2 w-2 rounded-full bg-honey-500"></span>
     <span id="toastText">Saved</span>
   </div>
@@ -207,7 +207,7 @@
         </button>
         <button data-tab="adapt" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
           <i data-lucide="sparkles" class="w-4 h-4"></i> AI Adapt
-          <span id="adaptBadgeDesktop" class="hidden ml-0.5 text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-black tabular-nums">0</span>
+          <span id="adaptBadgeDesktop" class="hidden ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-black tabular-nums">0</span>
         </button>
       </nav>
 
@@ -216,7 +216,11 @@
         <button id="themeToggleBtn" title="Toggle Dark/Light theme" class="p-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 transition" aria-label="Toggle theme">
           <i data-lucide="sun-moon" class="w-4 h-4"></i>
         </button>
-        <button id="backupModalBtn" title="Export / Import Backup" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 transition text-xs font-medium">
+        <button id="openSettingsBtn" type="button" title="Settings & Snapshots" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 transition text-xs font-medium">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Settings</span>
+        </button>
+        <button id="backupModalBtn" type="button" title="Export / Import Backup" class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 transition text-xs font-medium">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span class="hidden sm:inline">Backup</span>
         </button>
@@ -226,7 +230,7 @@
 
   <!-- Storage Warning Banner (Priority 0: Storage Error Handling) -->
   <div id="storageErrorBanner" class="hidden max-w-6xl mx-auto px-4 pt-3">
-    <div class="rounded-2xl border border-rose-500/40 bg-rose-500/12 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-200">
+    <div class="rounded-2xl border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-200">
       <div class="flex items-center gap-2">
         <i data-lucide="alert-octagon" class="w-4 h-4 text-rose-400 shrink-0"></i>
         <span id="storageErrorText">Storage error: Changes may not persist after reload. Download a JSON backup to keep your data safe.</span>
@@ -771,7 +775,7 @@
             <input id="byokModel" type="text" placeholder="gemini-2.0-flash" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
           </div>
 
-          <div id="byokCustomUrlWrap" class="hidden">
+          <div id="byokCustomUrlWrap" class="hidden sm:col-span-2 lg:col-span-3">
             <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Base URL (HTTPS)</label>
             <input id="byokBaseUrl" type="url" placeholder="https://your-endpoint.example/v1/chat/completions" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
           </div>
@@ -996,7 +1000,7 @@ Evening | 30m | Language Practice</pre>
         </button>
       </div>
       <div id="adaptPrevBody" class="space-y-3 text-xs"></div>
-      <div id="adaptPrevConflictWarn" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/12 p-3 text-[11px] text-rose-200 space-y-1"></div>
+      <div id="adaptPrevConflictWarn" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/15 p-3 text-[11px] text-rose-200 space-y-1"></div>
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
         <button id="cancelAdaptPreviewBtn" type="button" class="px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold hover:bg-white/10">Cancel</button>
         <button id="confirmAdaptPreviewBtn" type="button" class="px-4 py-2 rounded-xl bg-honey-500 hover:bg-honey-400 text-black text-xs font-bold flex items-center gap-1.5">
@@ -1051,7 +1055,7 @@ Evening | 30m | Language Practice</pre>
         </div>
         <label class="inline-flex items-center gap-2 cursor-pointer pt-1">
           <input id="leSkipLowToggle" type="checkbox" class="accent-sky-400" />
-          <span class="text-[11px]">Remove Low priority blocks for today's recovery plan</span>
+          <span class="text-[11px]">Skip Low priority blocks for today (kept for tomorrow)</span>
         </label>
       </div>
 
@@ -1102,6 +1106,72 @@ Evening | 30m | Language Practice</pre>
         <button id="applyRecoveryBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold flex items-center gap-1.5">
           <i data-lucide="check" class="w-3.5 h-3.5"></i> Apply Recovery Plan
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings & Snapshots Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl w-full max-w-xl max-h-[90vh] flex flex-col p-5 space-y-4 shadow-2xl overflow-y-auto">
+      <div class="flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-bold flex items-center gap-1.5">
+            <i data-lucide="settings" class="w-4 h-4 text-amber-400"></i> Settings &amp; Snapshots
+          </h3>
+          <p class="text-[11px] text-[var(--text-muted)]">Protect your real routine and logs with automatic &amp; manual restore points.</p>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Close settings">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Safety Preferences -->
+      <div class="rounded-2xl border border-[var(--border-subtle)] bg-black/25 p-3.5 space-y-2.5 text-xs">
+        <div class="font-bold text-[11px] uppercase tracking-wider text-amber-400">Safety Preferences</div>
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span>Auto-snapshot before Demo Data, Clear All, Reset, or AI Apply</span>
+          <input id="settingAutoSnapshot" type="checkbox" class="accent-amber-500 w-4 h-4 shrink-0" />
+        </label>
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span>Ask confirmation before loading Demo Data</span>
+          <input id="settingConfirmDemo" type="checkbox" class="accent-amber-500 w-4 h-4 shrink-0" />
+        </label>
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <span>Max saved snapshots</span>
+          <select id="settingMaxSnapshots" class="px-2.5 py-1 rounded-lg bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none">
+            <option value="5">5 snapshots</option>
+            <option value="10">10 snapshots</option>
+            <option value="20">20 snapshots</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Create Manual Snapshot -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="camera" class="w-4 h-4 text-sky-400"></i> Create Manual Snapshot
+        </div>
+        <div class="flex gap-2">
+          <input id="snapshotLabelInput" type="text" placeholder="e.g., My Real Routine, Before Exam Week..." class="flex-1 px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60" />
+          <button id="createSnapshotBtn" type="button" class="px-4 py-2 rounded-xl bg-honey-500 hover:bg-honey-400 text-black text-xs font-bold shrink-0 flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Save
+          </button>
+        </div>
+      </div>
+
+      <!-- Saved Snapshots List -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-bold flex items-center gap-1.5">
+            <i data-lucide="history" class="w-4 h-4 text-emerald-400"></i> Saved Snapshots
+          </span>
+          <span id="snapshotCountLabel" class="text-[11px] text-[var(--text-muted)] tabular-nums">0 saved</span>
+        </div>
+        <div id="snapshotsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-[var(--border-subtle)] shrink-0">
+        <button id="doneSettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold">Done</button>
       </div>
     </div>
   </div>
@@ -1315,7 +1385,13 @@ Evening | 30m | Language Practice</pre>
                 },
                 dismissedProposals: parsed.dismissedProposals || [],
                 undoSnapshot: parsed.undoSnapshot || null,
-                adaptHistory: parsed.adaptHistory || []
+                adaptHistory: parsed.adaptHistory || [],
+                snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
+                settings: {
+                  autoSnapshot: parsed.settings && parsed.settings.autoSnapshot !== undefined ? !!parsed.settings.autoSnapshot : true,
+                  confirmDemo: parsed.settings && parsed.settings.confirmDemo !== undefined ? !!parsed.settings.confirmDemo : true,
+                  maxSnapshots: (parsed.settings && Number(parsed.settings.maxSnapshots)) || 10
+                }
               };
             }
           }
@@ -1332,7 +1408,9 @@ Evening | 30m | Language Practice</pre>
           aiConfig: { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', baseUrl: '', sessionOnly: true, lastAdvice: '', lastAdviceAt: '' },
           dismissedProposals: [],
           undoSnapshot: null,
-          adaptHistory: []
+          adaptHistory: [],
+          snapshots: [],
+          settings: { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10 }
         };
       }
 
@@ -1345,6 +1423,7 @@ Evening | 30m | Language Practice</pre>
       let timerSecondsLeft = 0;
       let timerElapsedSession = 0;
       let timerTargetId = null;
+      let timerTargetDate = null;
       let pendingAdaptAction = null;
 
       let barChart = null;
@@ -1374,7 +1453,9 @@ Evening | 30m | Language Practice</pre>
             aiConfig: safeAiConfig,
             dismissedProposals: state.dismissedProposals,
             undoSnapshot: state.undoSnapshot,
-            adaptHistory: state.adaptHistory.slice(0, 12)
+            adaptHistory: state.adaptHistory.slice(0, 12),
+            snapshots: (state.snapshots || []).slice(0, (state.settings && state.settings.maxSnapshots) || 10),
+            settings: state.settings || { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10 }
           }));
         } catch (err) {
           const msg = `Storage save failed (${err && err.name ? err.name : 'Quota/Permission'}). Export a JSON backup to avoid losing progress.`;
@@ -1461,17 +1542,28 @@ Evening | 30m | Language Practice</pre>
             let eMin = timeToMins(r.end);
             if (eMin <= sMin) eMin += 1440;
             return { r, sMin, eMin };
-          })
-          .sort((a, b) => a.sMin - b.sMin);
+          });
 
         const conflicts = [];
         for (let i = 0; i < timed.length; i++) {
           for (let j = i + 1; j < timed.length; j++) {
-            if (timed[j].sMin < timed[i].eMin) {
-              const overlap = Math.min(timed[i].eMin, timed[j].eMin) - timed[j].sMin;
-              conflicts.push({ a: timed[i].r, b: timed[j].r, overlapMins: overlap });
-            } else {
-              break;
+            const a = timed[i];
+            const b = timed[j];
+            const intervalsA = a.eMin > 1440
+              ? [[a.sMin, 1440], [0, a.eMin - 1440]]
+              : [[a.sMin, a.eMin]];
+            const intervalsB = b.eMin > 1440
+              ? [[b.sMin, 1440], [0, b.eMin - 1440]]
+              : [[b.sMin, b.eMin]];
+            let maxOverlap = 0;
+            intervalsA.forEach(([sa, ea]) => {
+              intervalsB.forEach(([sb, eb]) => {
+                const ov = Math.min(ea, eb) - Math.max(sa, sb);
+                if (ov > maxOverlap) maxOverlap = ov;
+              });
+            });
+            if (maxOverlap > 0) {
+              conflicts.push({ a: a.r, b: b.r, overlapMins: maxOverlap });
             }
           }
         }
@@ -2143,8 +2235,107 @@ Evening | 30m | Language Practice</pre>
         lucide.createIcons();
       }
 
+      function createSnapshot(label, kind) {
+        const snap = {
+          id: 'snap_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          label: (label || 'Manual Snapshot').trim(),
+          kind: kind || 'manual',
+          createdAt: new Date().toISOString(),
+          routineCount: state.routines.length,
+          loggedDaysCount: Object.keys(state.logs || {}).filter(d => state.logs[d] && Object.keys(state.logs[d]).length > 0).length,
+          data: {
+            routines: JSON.parse(JSON.stringify(state.routines)),
+            logs: JSON.parse(JSON.stringify(state.logs || {})),
+            dayMeta: JSON.parse(JSON.stringify(state.dayMeta || {})),
+            adaptHistory: JSON.parse(JSON.stringify((state.adaptHistory || []).slice(0, 12)))
+          }
+        };
+        if (!Array.isArray(state.snapshots)) state.snapshots = [];
+        state.snapshots.unshift(snap);
+        const maxKeep = (state.settings && Number(state.settings.maxSnapshots)) || 10;
+        if (state.snapshots.length > maxKeep) {
+          state.snapshots = state.snapshots.slice(0, maxKeep);
+        }
+        saveState();
+        return snap;
+      }
+
+      function autoSnapshotIfEnabled(reasonLabel) {
+        if (state.settings && state.settings.autoSnapshot === false) return null;
+        if (!state.routines.length && Object.keys(state.logs || {}).length === 0) return null;
+        return createSnapshot(`Auto: ${reasonLabel}`, 'auto');
+      }
+
+      function restoreSnapshotById(snapId) {
+        const snap = (state.snapshots || []).find(x => x.id === snapId);
+        if (!snap || !snap.data) return;
+        // Safety backup before restoring
+        autoSnapshotIfEnabled('Before Restore');
+        state.routines = JSON.parse(JSON.stringify(snap.data.routines || []));
+        state.logs = JSON.parse(JSON.stringify(snap.data.logs || {}));
+        state.dayMeta = JSON.parse(JSON.stringify(snap.data.dayMeta || {}));
+        state.adaptHistory = JSON.parse(JSON.stringify(snap.data.adaptHistory || []));
+        state.dismissedProposals = [];
+        saveState();
+        renderAll();
+        renderSnapshotsUI();
+        showToast(`Restored "${snap.label}"`);
+      }
+
+      function renderSnapshotsUI() {
+        const listEl = document.getElementById('snapshotsList');
+        const countEl = document.getElementById('snapshotCountLabel');
+        const autoChk = document.getElementById('settingAutoSnapshot');
+        const demoChk = document.getElementById('settingConfirmDemo');
+        const maxSel = document.getElementById('settingMaxSnapshots');
+        if (!listEl) return;
+
+        const st = state.settings || { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10 };
+        autoChk.checked = st.autoSnapshot !== false;
+        demoChk.checked = st.confirmDemo !== false;
+        maxSel.value = String(st.maxSnapshots || 10);
+
+        const snaps = state.snapshots || [];
+        countEl.textContent = `${snaps.length} / ${st.maxSnapshots || 10} saved`;
+
+        if (!snaps.length) {
+          listEl.innerHTML = `<div class="rounded-xl border border-[var(--border-subtle)] bg-black/20 p-4 text-center text-xs text-[var(--text-muted)]">No snapshots saved yet. Save one manually above — auto-snapshots are also taken before Demo Data, Clear All, or Reset.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = snaps.map(sn => {
+          const dt = new Date(sn.createdAt);
+          const tsLabel = isNaN(dt.getTime()) ? '' : dt.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+          const badgeCls = sn.kind === 'auto'
+            ? 'bg-sky-500/15 text-sky-400 border-sky-500/30'
+            : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+          return `
+            <div class="rounded-xl border border-[var(--border-subtle)] bg-black/25 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold truncate">${escapeHtml(sn.label)}</span>
+                  <span class="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded-full border ${badgeCls}">${sn.kind}</span>
+                </div>
+                <div class="text-[10px] text-[var(--text-muted)] tabular-nums">${tsLabel} • ${sn.routineCount} blocks • ${sn.loggedDaysCount} logged day(s)</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-restore-snap="${escapeHtml(sn.id)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-400 text-[11px] font-semibold">Restore</button>
+                <button type="button" data-export-snap="${escapeHtml(sn.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)]" title="Export snapshot JSON" aria-label="Export snapshot">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-delete-snap="${escapeHtml(sn.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-rose-500/20 text-rose-400" title="Delete snapshot" aria-label="Delete snapshot">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        lucide.createIcons();
+      }
+
       function saveUndoSnapshot() {
         state.undoSnapshot = JSON.parse(JSON.stringify(state.routines));
+        autoSnapshotIfEnabled('Before AI / Schedule Change');
       }
 
       function undoLastAdaptation() {
@@ -2184,7 +2375,7 @@ Evening | 30m | Language Practice</pre>
         const stats = computeLowEnergyPreview(hi, me, lo, skipLow);
         document.getElementById('lePreviewSummary').innerHTML =
           `Total daily load: <strong>${formatMinutes(stats.totalBefore)} → ${formatMinutes(stats.totalAfter)}</strong>` +
-          (stats.removed > 0 ? ` • <strong>${stats.removed}</strong> low-priority block(s) skipped.` : '');
+          (stats.removed > 0 ? ` • <strong>${stats.removed}</strong> low-priority block(s) skipped today (kept for tomorrow).` : '');
       }
 
       function applyLowEnergyMode() {
@@ -2207,9 +2398,13 @@ Evening | 30m | Language Practice</pre>
         const nextList = [];
         state.routines.forEach(r => {
           if (r.category === 'Rest / Break') { nextList.push(r); return; }
-          if (skipLow && r.priority === 'Low') { changes++; return; }
           const scale = r.priority === 'High' ? hi : r.priority === 'Medium' ? me : lo;
-          if (scale === 0) { changes++; return; }
+          if ((skipLow && r.priority === 'Low') || scale === 0) {
+            nextList.push(r);
+            setRoutineProgress(state.activeDate, r.id, 0, 'Skipped (Low-Energy)');
+            changes++;
+            return;
+          }
           const newDur = Math.max(10, Math.round((r.duration * scale / 100) / 5) * 5);
           if (newDur !== r.duration) changes++;
           const copy = { ...r, duration: newDur };
@@ -2351,15 +2546,21 @@ Evening | 30m | Language Practice</pre>
         const showNudge = (dayMetaNow.mood === 'tired' || dayMetaNow.mood === 'stressed' || (dayMetaNow.energy > 0 && dayMetaNow.energy <= 2)) && analytics.overallPct < 80;
         document.getElementById('recoveryNudgeBanner').classList.toggle('hidden', !showNudge);
 
-        // Focus Card (Pick currently active time block or first incomplete block)
+        // Focus Card (Keep locked to running timer block; otherwise pick active/next block)
         const now = new Date();
         const nowMins = now.getHours() * 60 + now.getMinutes();
-        let focusItem = analytics.perRoutine.find(x =>
-          x.routine.mode === 'time' &&
-          x.todayPct < 100 &&
-          nowMins >= timeToMins(x.routine.start) &&
-          nowMins <= timeToMins(x.routine.end)
-        );
+        let focusItem = null;
+        if (timerRunning && timerTargetId) {
+          focusItem = analytics.perRoutine.find(x => x.routine.id === timerTargetId);
+        }
+        if (!focusItem) {
+          focusItem = analytics.perRoutine.find(x =>
+            x.routine.mode === 'time' &&
+            x.todayPct < 100 &&
+            nowMins >= timeToMins(x.routine.start) &&
+            nowMins <= timeToMins(x.routine.end)
+          );
+        }
         if (!focusItem) {
           focusItem = analytics.perRoutine.find(x => x.todayPct < 100) || analytics.perRoutine[0];
         }
@@ -2369,8 +2570,13 @@ Evening | 30m | Language Practice</pre>
         const focusLabel = document.getElementById('focusLabel');
         if (focusItem) {
           const r = focusItem.routine;
-          timerTargetId = r.id;
-          focusLabel.textContent = focusItem.todayPct >= 100 ? 'All Caught Up • Last Block' : 'Active / Next Block';
+          if (!timerRunning) {
+            timerTargetId = r.id;
+          }
+          const isRunningOtherDate = timerRunning && timerTargetDate && timerTargetDate !== state.activeDate;
+          focusLabel.textContent = timerRunning
+            ? (isRunningOtherDate ? `Running (${timerTargetDate})` : 'Timer Running')
+            : (focusItem.todayPct >= 100 ? 'All Caught Up • Last Block' : 'Active / Next Block');
           focusTitle.textContent = r.title;
           const effFocusDur = focusItem.effectiveDuration || r.duration;
           focusMeta.textContent = `${r.mode === 'time' ? r.start + ' – ' + r.end : r.zone + ' Block'} • ${effFocusDur}m target${effFocusDur !== r.duration ? ` (Full ${r.duration}m)` : ''} • Currently ${focusItem.todayPct}% done`;
@@ -2389,7 +2595,10 @@ Evening | 30m | Language Practice</pre>
           }
           updateTimerDisplay();
         } else {
-          timerTargetId = null;
+          if (!timerRunning) {
+            timerTargetId = null;
+            timerTargetDate = null;
+          }
           focusTitle.textContent = 'No routine blocks yet';
           focusMeta.textContent = 'Add your routine in the Build tab to start tracking.';
           document.getElementById('timerDisplay').textContent = '00:00';
@@ -2596,7 +2805,7 @@ Evening | 30m | Language Practice</pre>
                 <div class="min-w-0">
                   <div class="font-bold text-sm truncate">${escapeHtml(r.title)}</div>
                   <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-1.5">
-                    <span class="px-1.5 py-0.2 rounded bg-white/5 text-[10px] font-semibold uppercase">${r.mode === 'time' ? 'Time' : 'Block'}</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] font-semibold uppercase">${r.mode === 'time' ? 'Time' : 'Block'}</span>
                     <span class="tabular-nums">${escapeHtml(slot)}</span>
                     <span>•</span>
                     <span class="tabular-nums">Full ${r.duration}m / Floor ${getMinDuration(r)}m</span>
@@ -3081,10 +3290,31 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         const text = (rawText || '').trim();
         if (!text) return { count: 0, msg: 'No data provided' };
 
+        function parseCsvLine(line) {
+          const result = [];
+          let cur = '';
+          let inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+              else inQuotes = !inQuotes;
+            } else if (ch === ',' && !inQuotes) {
+              result.push(cur.trim());
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          result.push(cur.trim());
+          return result;
+        }
+
         // Try JSON first
         if (text.startsWith('{') || text.startsWith('[')) {
           const parsed = JSON.parse(text);
           if (parsed && Array.isArray(parsed.routines)) {
+            autoSnapshotIfEnabled('Before Analysis Import');
             state.routines = parsed.routines;
           }
           let merged = 0;
@@ -3119,7 +3349,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         let imported = 0;
         lines.forEach((line, idx) => {
           if (idx === 0 && line.toLowerCase().includes('date') && line.toLowerCase().includes('pct')) return;
-          const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+          const cols = parseCsvLine(line);
           if (cols.length < 3) return;
           const [dateRaw, nameRaw, pctRaw, energyRaw = '', reasonRaw = ''] = cols;
           if (!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw) || !nameRaw) return;
@@ -3252,9 +3482,11 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           lucide.createIcons();
           return;
         }
+        if (!timerTargetDate) timerTargetDate = state.activeDate;
         if (timerSecondsLeft <= 0) {
           const rt = state.routines.find(r => r.id === timerTargetId);
-          timerSecondsLeft = (rt ? rt.duration : 25) * 60;
+          const eff = rt ? getEffectiveDuration(rt, getDayMeta(timerTargetDate).dayMode || 'full') : 25;
+          timerSecondsLeft = eff * 60;
         }
         timerRunning = true;
         btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause';
@@ -3267,19 +3499,21 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             updateTimerDisplay();
             if (timerElapsedSession % 15 === 0) {
               const em = document.getElementById('focusElapsedMeta');
-              const curEntry = getDayLogs(state.activeDate)[timerTargetId] || { actualMinutes: 0 };
+              const curEntry = getDayLogs(timerTargetDate || state.activeDate)[timerTargetId] || { actualMinutes: 0 };
               if (em) {
                 em.textContent = `Logged today: ${curEntry.actualMinutes || 0}m (+${Math.floor(timerElapsedSession / 60)}m active session)`;
                 em.classList.remove('hidden');
               }
             }
           } else {
+            const targetDate = timerTargetDate || state.activeDate;
             const loggedMins = Math.max(1, Math.round(timerElapsedSession / 60));
             timerElapsedSession = 0;
             clearInterval(timerInterval);
             timerRunning = false;
+            timerTargetDate = null;
             btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
-            setRoutineProgress(state.activeDate, timerTargetId, 100, '', undefined, loggedMins);
+            setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins);
             renderAll();
             showToast(`Focus completed — 100% (${loggedMins}m logged)!`);
           }
@@ -3315,6 +3549,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('inputEnd').value = '10:00';
         document.getElementById('inputDuration').value = '45';
         document.getElementById('inputMinDuration').value = '15';
+        setFormMode('time');
         document.getElementById('formHeading').textContent = 'Add New Routine Item';
         document.getElementById('saveRoutineBtn').innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Add to Routine';
         document.getElementById('cancelEditBtn').classList.add('hidden');
@@ -3447,7 +3682,22 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         });
 
         // Demo Data & Undo
-        document.getElementById('loadSampleWeekBtn').addEventListener('click', loadDemoData);
+        document.getElementById('loadSampleWeekBtn').addEventListener('click', () => {
+          const runDemo = () => {
+            autoSnapshotIfEnabled('Before Demo Data');
+            loadDemoData();
+          };
+          if (state.settings && state.settings.confirmDemo === false) {
+            runDemo();
+            return;
+          }
+          openConfirm(
+            'Load 7-Day Demo Data?',
+            'A safety snapshot of your current routine and logs will be saved automatically in Settings → Snapshots before demo progress is loaded.',
+            'Snapshot & Load Demo',
+            runDemo
+          );
+        });
         document.getElementById('undoAdaptBtn').addEventListener('click', undoLastAdaptation);
         document.getElementById('undoAdaptBtn2').addEventListener('click', undoLastAdaptation);
 
@@ -3455,13 +3705,15 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('timerToggleBtn').addEventListener('click', toggleTimer);
         document.getElementById('timerCompleteBtn').addEventListener('click', () => {
           if (!timerTargetId) return;
+          const targetDate = timerTargetDate || state.activeDate;
           const loggedMins = Math.round(timerElapsedSession / 60);
           timerElapsedSession = 0;
           clearInterval(timerInterval);
           timerRunning = false;
+          timerTargetDate = null;
           timerSecondsLeft = 0;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
-          setRoutineProgress(state.activeDate, timerTargetId, 100, '', undefined, loggedMins);
+          setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins);
           renderAll();
           showToast(loggedMins > 0 ? `Completed 100% (+${loggedMins}m logged)!` : 'Marked active block 100% done!');
         });
@@ -3505,7 +3757,9 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             }
             if (minEl && r) {
               const effD = getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full');
-              minEl.textContent = `${Math.round(effD * val / 100)} / ${effD}m`;
+              const curEntry = getDayLogs(state.activeDate)[id];
+              const actM = curEntry ? (curEntry.actualMinutes || 0) : 0;
+              minEl.innerHTML = `${Math.round(effD * val / 100)} / ${effD}m${actM > 0 ? ` • <span class="text-sky-400">${actM}m timer</span>` : ''}`;
             }
           }
         });
@@ -3554,12 +3808,15 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           if (focusBtn) {
             const r = state.routines.find(x => x.id === focusBtn.dataset.focusId);
             if (!r) return;
+            const effDur = getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full');
             clearInterval(timerInterval);
             timerRunning = false;
+            timerElapsedSession = 0;
             timerTargetId = r.id;
-            timerSecondsLeft = r.duration * 60;
+            timerTargetDate = null;
+            timerSecondsLeft = effDur * 60;
             document.getElementById('focusTitle').textContent = r.title;
-            document.getElementById('focusMeta').textContent = `${r.mode === 'time' ? r.start + ' – ' + r.end : r.zone + ' Block'} • ${r.duration}m focus timer ready`;
+            document.getElementById('focusMeta').textContent = `${r.mode === 'time' ? r.start + ' – ' + r.end : r.zone + ' Block'} • ${effDur}m focus timer ready`;
             document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
             updateTimerDisplay();
             lucide.createIcons();
@@ -3613,8 +3870,14 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
           if (editId) {
             const idx = state.routines.findIndex(x => x.id === editId);
-            if (idx !== -1) state.routines[idx] = item;
-            showToast(`Updated "${title}"`);
+            if (idx !== -1) {
+              state.routines[idx] = item;
+              showToast(`Updated "${title}"`);
+            } else {
+              item.id = uid();
+              state.routines.push(item);
+              showToast(`Added "${title}" (previous item was removed)`);
+            }
           } else {
             state.routines.push(item);
             showToast(`Added "${title}"`);
@@ -3653,6 +3916,15 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             const r = state.routines.find(x => x.id === id);
             openConfirm('Delete Routine Block?', `Remove "${r ? r.title : 'this item'}" from your routine?`, 'Delete', () => {
               state.routines = state.routines.filter(x => x.id !== id);
+              if (document.getElementById('editItemId').value === id) resetForm();
+              if (timerTargetId === id) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                timerElapsedSession = 0;
+                timerSecondsLeft = 0;
+                timerTargetId = null;
+                timerTargetDate = null;
+              }
               saveState();
               renderAll();
               showToast('Block deleted');
@@ -3662,12 +3934,14 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
         document.getElementById('clearRoutineBtn').addEventListener('click', () => {
           if (!state.routines.length) return;
-          openConfirm('Clear All Routine Blocks?', 'This removes all blocks from your current routine template so you can start fresh.', 'Clear All', () => {
-            saveUndoSnapshot();
+          openConfirm('Clear All Routine Blocks?', 'A safety snapshot of your current routine & logs will be saved first so you can restore anytime from Settings → Snapshots.', 'Snapshot & Clear All', () => {
+            autoSnapshotIfEnabled('Before Clear All');
+            state.undoSnapshot = JSON.parse(JSON.stringify(state.routines));
             state.routines = [];
+            resetForm();
             saveState();
             renderAll();
-            showToast('Routine cleared (Undo available)');
+            showToast('Cleared — safety snapshot saved in Settings');
           });
         });
 
@@ -3795,7 +4069,10 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             exportedAt: new Date().toISOString(),
             routines: state.routines,
             logs: state.logs,
-            adaptHistory: state.adaptHistory
+            dayMeta: state.dayMeta,
+            adaptHistory: state.adaptHistory,
+            settings: state.settings,
+            snapshots: state.snapshots
           }, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -3807,7 +4084,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         });
 
         document.getElementById('copyJsonBtn').addEventListener('click', () => {
-          const text = JSON.stringify({ routines: state.routines, logs: state.logs }, null, 2);
+          const text = JSON.stringify({ routines: state.routines, logs: state.logs, dayMeta: state.dayMeta, adaptHistory: state.adaptHistory }, null, 2);
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(() => showToast('Backup JSON copied!')).catch(() => fallbackCopy(text));
           } else {
@@ -3832,9 +4109,17 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             try {
               const data = JSON.parse(ev.target.result);
               if (!Array.isArray(data.routines)) throw new Error('Invalid format');
+              autoSnapshotIfEnabled('Before JSON Restore');
               state.routines = data.routines;
               state.logs = data.logs || {};
+              if (data.dayMeta && typeof data.dayMeta === 'object') state.dayMeta = data.dayMeta;
+              if (Array.isArray(data.snapshots)) state.snapshots = data.snapshots;
+              if (data.settings && typeof data.settings === 'object') {
+                state.settings = { ...state.settings, ...data.settings };
+              }
               state.adaptHistory = data.adaptHistory || [];
+              state.dismissedProposals = [];
+              state.undoSnapshot = null;
               saveState();
               renderAll();
               backupModal.classList.add('hidden');
@@ -3849,7 +4134,8 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
         document.getElementById('resetAppDataBtn').addEventListener('click', () => {
           backupModal.classList.add('hidden');
-          openConfirm('Reset All App Data?', 'This restores the starter template and clears saved tracking history.', 'Reset Everything', () => {
+          openConfirm('Reset All App Data?', 'A safety snapshot will be saved automatically in Settings → Snapshots before restoring the starter template.', 'Snapshot & Reset', () => {
+            autoSnapshotIfEnabled('Before Reset Everything');
             state.routines = defaultRoutine();
             state.logs = {};
             state.dayMeta = {};
@@ -3858,7 +4144,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             state.adaptHistory = [];
             saveState();
             renderAll();
-            showToast('App reset to default template');
+            showToast('Reset complete — safety snapshot saved in Settings');
           });
         });
 
@@ -3894,18 +4180,21 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         // Focus Timer Log Partial & Reset
         document.getElementById('timerLogPartialBtn').addEventListener('click', () => {
           if (!timerTargetId) { showToast('Select a routine block first'); return; }
+          if (timerElapsedSession <= 0) { showToast('Start the timer first to log elapsed time'); return; }
           const r = state.routines.find(x => x.id === timerTargetId);
           if (!r) return;
+          const targetDate = timerTargetDate || state.activeDate;
           const elapsedMins = Math.max(1, Math.round(timerElapsedSession / 60));
-          const cur = getDayLogs(state.activeDate)[timerTargetId] || { pct: 0, reason: '', actualMinutes: 0 };
+          const cur = getDayLogs(targetDate)[timerTargetId] || { pct: 0, reason: '', actualMinutes: 0 };
           const totalActual = (cur.actualMinutes || 0) + elapsedMins;
-          const effD = getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full');
+          const effD = getEffectiveDuration(r, getDayMeta(targetDate).dayMode || 'full');
           const suggestedPct = Math.min(99, Math.max(cur.pct, Math.round((totalActual / effD) * 100 / 5) * 5));
           clearInterval(timerInterval);
           timerRunning = false;
           timerElapsedSession = 0;
+          timerTargetDate = null;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
-          setRoutineProgress(state.activeDate, timerTargetId, suggestedPct, cur.reason, undefined, elapsedMins);
+          setRoutineProgress(targetDate, timerTargetId, suggestedPct, cur.reason, undefined, elapsedMins);
           renderAll();
           showToast(`Logged +${elapsedMins}m (${suggestedPct}% progress)`);
         });
@@ -3914,8 +4203,10 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           clearInterval(timerInterval);
           timerRunning = false;
           timerElapsedSession = 0;
+          timerTargetDate = null;
           const r = state.routines.find(x => x.id === timerTargetId);
-          timerSecondsLeft = (r ? r.duration : 25) * 60;
+          const effDur = r ? getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full') : 25;
+          timerSecondsLeft = effDur * 60;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
           updateTimerDisplay();
           lucide.createIcons();
@@ -4130,21 +4421,21 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           saveUndoSnapshot();
           const mapById = {};
           currentRecoveryPlan.kept.forEach(k => { mapById[k.id] = k; });
-          const deferredIds = new Set(currentRecoveryPlan.skipped.map(x => x.id));
-          state.routines = state.routines
-            .filter(r => !deferredIds.has(r.id))
-            .map(r => {
-              const k = mapById[r.id];
-              if (!k) return r;
-              return {
-                ...r,
-                mode: 'time',
-                start: k.newStart,
-                end: k.newEnd,
-                zone: getZoneForTime(k.newStart),
-                duration: k.newDuration
-              };
-            });
+          currentRecoveryPlan.skipped.forEach(x => {
+            setRoutineProgress(state.activeDate, x.id, 0, 'Deferred (Recovery)');
+          });
+          state.routines = state.routines.map(r => {
+            const k = mapById[r.id];
+            if (!k) return r;
+            return {
+              ...r,
+              mode: 'time',
+              start: k.newStart,
+              end: k.newEnd,
+              zone: getZoneForTime(k.newStart),
+              duration: k.newDuration
+            };
+          });
           state.adaptHistory.unshift({
             ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             text: `Smart Recovery applied: ${currentRecoveryPlan.kept.length} block(s) re-packed, ${currentRecoveryPlan.skipped.length} deferred`
@@ -4153,6 +4444,75 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           saveState();
           renderAll();
           showToast(`Recovery plan applied (${currentRecoveryPlan.kept.length} blocks)`);
+        });
+
+        // Settings & Snapshots Modal events
+        const settingsModal = document.getElementById('settingsModal');
+        document.getElementById('openSettingsBtn').addEventListener('click', () => {
+          renderSnapshotsUI();
+          settingsModal.classList.remove('hidden');
+        });
+        ['closeSettingsBtn', 'doneSettingsBtn'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => settingsModal.classList.add('hidden'));
+        });
+        document.getElementById('settingAutoSnapshot').addEventListener('change', e => {
+          state.settings.autoSnapshot = e.target.checked;
+          saveState();
+          showToast(e.target.checked ? 'Auto-snapshots enabled' : 'Auto-snapshots disabled');
+        });
+        document.getElementById('settingConfirmDemo').addEventListener('change', e => {
+          state.settings.confirmDemo = e.target.checked;
+          saveState();
+        });
+        document.getElementById('settingMaxSnapshots').addEventListener('change', e => {
+          state.settings.maxSnapshots = Number(e.target.value) || 10;
+          if (state.snapshots.length > state.settings.maxSnapshots) {
+            state.snapshots = state.snapshots.slice(0, state.settings.maxSnapshots);
+          }
+          saveState();
+          renderSnapshotsUI();
+        });
+        document.getElementById('createSnapshotBtn').addEventListener('click', () => {
+          const inp = document.getElementById('snapshotLabelInput');
+          const label = inp.value.trim() || `Snapshot ${new Date().toLocaleDateString()}`;
+          createSnapshot(label, 'manual');
+          inp.value = '';
+          renderSnapshotsUI();
+          showToast(`Snapshot "${label}" saved`);
+        });
+        document.getElementById('snapshotsList').addEventListener('click', e => {
+          const restBtn = e.target.closest('[data-restore-snap]');
+          if (restBtn) {
+            const id = restBtn.dataset.restoreSnap;
+            const sn = (state.snapshots || []).find(x => x.id === id);
+            if (!sn) return;
+            settingsModal.classList.add('hidden');
+            openConfirm('Restore Snapshot?', `Restore "${sn.label}" (${sn.routineCount} blocks, ${sn.loggedDaysCount} logged days)? Your current state will be auto-snapshotted first.`, 'Restore Now', () => {
+              restoreSnapshotById(id);
+            });
+            return;
+          }
+          const expBtn = e.target.closest('[data-export-snap]');
+          if (expBtn) {
+            const sn = (state.snapshots || []).find(x => x.id === expBtn.dataset.exportSnap);
+            if (!sn) return;
+            const blob = new Blob([JSON.stringify({ app: 'Booring Snapshot', ...sn }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `booring-snapshot-${sn.id}.json`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToast('Snapshot JSON downloaded');
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-snap]');
+          if (delBtn) {
+            state.snapshots = (state.snapshots || []).filter(x => x.id !== delBtn.dataset.deleteSnap);
+            saveState();
+            renderSnapshotsUI();
+            showToast('Snapshot deleted');
+          }
         });
 
         // Confirm Modal
