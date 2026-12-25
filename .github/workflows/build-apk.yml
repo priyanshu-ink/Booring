@@ -48,11 +48,15 @@ jobs:
             rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_foreground.png"
           done
 
-      - name: Decode Signing Keystore
+      - name: Decode & Verify Signing Keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/booring.jks
+          ls -lh android/app/booring.jks
+          keytool -list -v -keystore android/app/booring.jks -storepass "$KEYSTORE_PASS" | head -n 25
 
       - name: Bump Version & Configure Release Signing
         env:
@@ -82,12 +86,20 @@ jobs:
           p.write_text(s)
           PY
 
-      - name: Decode & Verify Signing Keystore
+      - name: Build Signed Release APK
+        working-directory: android
         env:
-          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/booring.jks
-          ls -lh android/app/booring.jks
-          keytool -list -v -keystore android/app/booring.jks -storepass "$KEYSTORE_PASS" | head -n 25
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          ls -la app/build/outputs/apk/release/
+
+      - name: Upload Signed APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Booring-Android-Signed-APK
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
