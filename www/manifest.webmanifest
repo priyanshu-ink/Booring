@@ -1,0 +1,19 @@
+{
+  "name": "Booring — Make routines work for you.",
+  "short_name": "Booring",
+  "description": "Adaptive, life-first routine tracker and management app by Priyanshu Raj.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060608",
+  "theme_color": "#060608",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
