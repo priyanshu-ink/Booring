@@ -1,18 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img">
+  <title>Booring Logo</title>
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#14141b"/>
-      <stop offset="100%" stop-color="#060608"/>
-    </linearGradient>
-    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFB84D"/>
-      <stop offset="100%" stop-color="#F5A623"/>
-    </linearGradient>
+    <style>
+      .purple{fill:#7957df}
+      .light{fill:#9b7af2}
+      .ink{fill:#10101d}
+      .cream{fill:#f5f1f4}
+      .line{stroke:#211b38;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+    </style>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="rgba(245,166,35,0.28)" stroke-width="6"/>
-  <rect x="116" y="136" width="280" height="56" rx="28" fill="url(#gold)"/>
-  <rect x="116" y="228" width="208" height="56" rx="28" fill="#ffffff" fill-opacity="0.92"/>
-  <rect x="116" y="320" width="136" height="56" rx="28" fill="#34d399"/>
-  <circle cx="364" cy="348" r="28" fill="url(#gold)"/>
+
+  <rect width="1024" height="1024" rx="110" fill="#09090f"/>
+
+  <!-- Sleepy doodle -->
+  <g fill="none" stroke="#9b8dbb" stroke-width="11" stroke-linecap="round">
+    <path d="M150 290c-20-35 83-104 135-78 29 15-6 40-43 59 43-20 74-3 45 25-22 22-65 37-85 48 35-9 54 6 37 26-10 12-28 20-39 26"/>
+  </g>
+
+  <!-- Zzz -->
+  <g fill="#c8b8ff" font-family="Arial" font-weight="800">
+    <text x="820" y="360" font-size="58" transform="rotate(-18 820 360)">z</text>
+    <text x="865" y="300" font-size="70" transform="rotate(-18 865 300)">z</text>
+    <text x="915" y="235" font-size="82" transform="rotate(-18 915 235)">z</text>
+  </g>
+
+  <!-- Mascot -->
+  <path d="M245 590 C258 490 290 400 350 342 C355 274 378 224 420 224 C459 224 486 255 512 275 C548 251 585 239 626 250 C660 220 706 207 739 230 C773 253 780 303 778 347 C835 407 861 493 870 590Z" class="light"/>
+
+  <path d="M268 588 C286 479 319 412 371 375 C397 357 422 359 453 379 L495 404 C540 397 579 398 624 406 L675 378 C715 356 745 365 770 394 C811 442 839 510 850 588Z" class="purple"/>
+
+  <!-- Eyes -->
+  <path d="M342 448 Q420 449 477 462 Q480 525 426 544 Q359 555 342 494Z" class="cream"/>
+  <path d="M547 463 Q615 450 694 450 L694 495 Q678 548 617 548 Q558 541 547 493Z" class="cream"/>
+
+  <path d="M350 451 Q397 454 421 458 Q415 512 453 526 Q477 511 477 463" fill="#151321"/>
+  <path d="M551 463 Q557 514 595 525 Q635 515 636 458 Q667 454 691 452 L694 468Z" fill="#151321"/>
+
+  <path d="M499 538 Q522 526 545 538" fill="none" stroke="#211b38" stroke-width="13" stroke-linecap="round"/>
+
+  <!-- Sign -->
+  <rect x="92" y="578" width="840" height="340" rx="92" class="ink" stroke="#6549bd" stroke-width="10"/>
+
+  <!-- Paws -->
+  <path d="M180 617 C188 554 252 517 314 537 C362 552 393 590 393 634 C393 672 364 697 324 697 C300 697 283 687 270 673 C255 691 235 698 211 691 C185 683 174 655 180 617Z" class="purple line"/>
+
+  <path d="M644 634 C644 590 675 552 723 537 C785 517 849 554 857 617 C863 655 852 683 826 691 C802 698 782 691 767 673 C754 687 737 697 713 697 C673 697 644 672 644 634Z" class="purple line"/>
+
+  <!-- Wordmark -->
+  <text x="512" y="837"
+        text-anchor="middle"
+        font-family="Arial Rounded MT Bold, Trebuchet MS, Arial, sans-serif"
+        font-size="174"
+        font-weight="900"
+        letter-spacing="-8"
+        fill="#f5f1f4">Booring</text>
+
+  <path d="M190 758l-17 65M215 750l-17 65"
+        stroke="#9b7af2" stroke-width="17" stroke-linecap="round"/>
 </svg>
