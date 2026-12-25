@@ -48,12 +48,6 @@ jobs:
             rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_foreground.png"
           done
 
-      - name: Build Debug APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
             - name: Build Signed Release APK
         working-directory: android
         env:
