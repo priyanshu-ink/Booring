@@ -90,10 +90,25 @@
     }
 
     .glass-card {
-      background: var(--bg-card);
+      background: var(--bg-card-solid);
       border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+    }
+
+    header.glass-card,
+    nav.glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    #trackList > *,
+    #buildList > *,
+    #adaptProposals > * {
+      contain: layout style;
+    }
+
+    html, body {
+      -webkit-overflow-scrolling: touch;
     }
 
     .accent-glow {
@@ -202,6 +217,9 @@
         <button data-tab="build" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
           <i data-lucide="calendar-plus" class="w-4 h-4"></i> Build
         </button>
+        <button data-tab="goals" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="target" class="w-4 h-4"></i> Goals
+        </button>
         <button data-tab="analyze" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analyze
         </button>
@@ -270,6 +288,17 @@
           Undo Adapt
         </button>
       </div>
+    </div>
+
+    <!-- Read-Only History Banner (shown when viewing past dates) -->
+    <div id="pastDateLockBanner" class="hidden rounded-2xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+      <div class="flex items-center gap-2">
+        <i data-lucide="lock" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <span id="pastDateLockText">Viewing past history — read-only mode (past records cannot be edited).</span>
+      </div>
+      <button id="backToTodayLockBtn" type="button" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[11px] font-bold transition shrink-0">
+        Back to Today
+      </button>
     </div>
 
     <!-- ==================== VIEW 1: TRACK (TODAY) ==================== -->
@@ -608,6 +637,94 @@
       <div id="buildList" class="space-y-2.5"></div>
     </section>
 
+    <!-- ==================== VIEW 5: GOALS (LIFE / YEAR / LONG / SHORT) ==================== -->
+    <section id="view-goals" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="target" class="w-5 h-5 text-amber-400"></i> Goals &amp; Milestones
+          </h2>
+          <p class="text-xs text-[var(--text-muted)]">Set short-term targets, this year&#39;s goals, long-term ambitions, and life goals with exact deadlines.</p>
+        </div>
+      </div>
+
+      <!-- Goals KPI Strip -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Active Goals</div>
+          <div id="goalKpiActive" class="text-xl sm:text-2xl font-bold mt-1 text-amber-400 tabular-nums">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Completed</div>
+          <div id="goalKpiDone" class="text-xl sm:text-2xl font-bold mt-1 text-emerald-400 tabular-nums">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4 min-w-0">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Next Deadline</div>
+          <div id="goalKpiNext" class="text-sm sm:text-lg font-bold mt-1.5 text-sky-400 truncate tabular-nums">—</div>
+        </div>
+      </div>
+
+      <!-- Add / Edit Goal Form -->
+      <form id="goalForm" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div class="text-sm font-bold flex items-center gap-2">
+          <i data-lucide="flag" class="w-4 h-4 text-amber-400"></i>
+          <span id="goalFormHeading">Add New Goal</span>
+        </div>
+        <input type="hidden" id="editGoalId" value="" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Goal Title *</label>
+            <input id="goalTitleInput" type="text" required placeholder="e.g., Launch first SaaS, Finish BCS-012, Speak basic Japanese" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm outline-none focus:border-amber-400/60" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Time Horizon</label>
+            <select id="goalHorizonInput" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-sm outline-none focus:border-amber-400/60">
+              <option value="short">Short-Term (Days / Weeks)</option>
+              <option value="year" selected>This Year Goal</option>
+              <option value="long">Long-Term (1–5 Years)</option>
+              <option value="life">Life Goal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Achieve By (Target Date)</label>
+            <input id="goalTargetDateInput" type="date" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm outline-none focus:border-amber-400/60 tabular-nums" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Linked Routine (optional)</label>
+            <select id="goalLinkedRoutineInput" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60">
+              <option value="">— No linked routine —</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Why / Next Milestone</label>
+            <input id="goalWhyInput" type="text" placeholder="e.g., 10% every week, why this matters..." class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="cancelGoalEditBtn" class="hidden px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold hover:bg-white/10 transition">Cancel</button>
+            <button type="submit" id="saveGoalBtn" class="flex-1 px-4 py-2 rounded-xl bg-honey-500 hover:bg-honey-400 text-black text-xs font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Save Goal
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Horizon Filter Pills -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-goal-filter="all" class="goal-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">All</button>
+        <button type="button" data-goal-filter="short" class="goal-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Short-Term</button>
+        <button type="button" data-goal-filter="year" class="goal-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">This Year</button>
+        <button type="button" data-goal-filter="long" class="goal-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Long-Term</button>
+        <button type="button" data-goal-filter="life" class="goal-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Life Goal</button>
+      </div>
+
+      <!-- Goals List -->
+      <div id="goalsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
     <!-- ==================== VIEW 3: ANALYZE ==================== -->
     <section id="view-analyze" class="hidden space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -847,7 +964,7 @@
 
   <!-- Mobile Bottom Dock -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-card border-x-0 border-b-0 px-2 pt-1.5 pb-2" aria-label="Mobile navigation">
-    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+    <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
       <button data-tab="track" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
         <i data-lucide="check-circle-2" class="w-5 h-5"></i>
         <span>Track</span>
@@ -855,6 +972,10 @@
       <button data-tab="build" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
         <i data-lucide="calendar-plus" class="w-5 h-5"></i>
         <span>Build</span>
+      </button>
+      <button data-tab="goals" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="target" class="w-5 h-5"></i>
+        <span>Goals</span>
       </button>
       <button data-tab="analyze" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
         <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
@@ -1125,6 +1246,46 @@ Evening | 30m | Language Practice</pre>
         </button>
       </div>
 
+      <!-- Notifications & Reminders -->
+      <div class="rounded-2xl border border-amber-500/25 bg-black/25 p-3.5 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="font-bold text-[11px] uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Notifications &amp; Reminders
+          </div>
+          <span id="notifStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-zinc-500/30 bg-zinc-500/15 text-zinc-400">Off</span>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span>Enable daily routine reminders</span>
+          <input id="settingNotifEnabled" type="checkbox" class="accent-amber-500 w-4 h-4 shrink-0" />
+        </label>
+
+        <div class="flex items-center justify-between gap-3">
+          <span>Remind me</span>
+          <select id="settingNotifLeadMins" class="px-2.5 py-1 rounded-lg bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none">
+            <option value="0">At start time</option>
+            <option value="5">5m before</option>
+            <option value="10">10m before</option>
+          </select>
+        </div>
+
+        <p id="notifModeHint" class="text-[11px] text-[var(--text-muted)] leading-relaxed">
+          Checking notification mode...
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+          <button id="notifAllowBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-400 text-[11px] font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Allow Permission
+          </button>
+          <button id="notifTestBtn" type="button" class="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 text-[11px] font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i> Send Test
+          </button>
+          <button id="notifSyncBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-400 text-[11px] font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Alarms
+          </button>
+        </div>
+      </div>
+
       <!-- Safety Preferences -->
       <div class="rounded-2xl border border-[var(--border-subtle)] bg-black/25 p-3.5 space-y-2.5 text-xs">
         <div class="font-bold text-[11px] uppercase tracking-wider text-amber-400">Safety Preferences</div>
@@ -1372,6 +1533,7 @@ Evening | 30m | Language Practice</pre>
                 activeTab: 'track',
                 activeDate: getTodayISO(),
                 routines: parsed.routines,
+                goals: Array.isArray(parsed.goals) ? parsed.goals : [],
                 logs: parsed.logs || {},
                 dayMeta: parsed.dayMeta || {},
                 aiConfig: {
@@ -1390,7 +1552,9 @@ Evening | 30m | Language Practice</pre>
                 settings: {
                   autoSnapshot: parsed.settings && parsed.settings.autoSnapshot !== undefined ? !!parsed.settings.autoSnapshot : true,
                   confirmDemo: parsed.settings && parsed.settings.confirmDemo !== undefined ? !!parsed.settings.confirmDemo : true,
-                  maxSnapshots: (parsed.settings && Number(parsed.settings.maxSnapshots)) || 10
+                  maxSnapshots: (parsed.settings && Number(parsed.settings.maxSnapshots)) || 10,
+                  notifEnabled: !!(parsed.settings && parsed.settings.notifEnabled),
+                  notifLeadMins: parsed.settings && [0, 5, 10].includes(Number(parsed.settings.notifLeadMins)) ? Number(parsed.settings.notifLeadMins) : 0
                 }
               };
             }
@@ -1403,6 +1567,7 @@ Evening | 30m | Language Practice</pre>
           activeTab: 'track',
           activeDate: getTodayISO(),
           routines: defaultRoutine(),
+          goals: [],
           logs: {},
           dayMeta: {},
           aiConfig: { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', baseUrl: '', sessionOnly: true, lastAdvice: '', lastAdviceAt: '' },
@@ -1410,7 +1575,7 @@ Evening | 30m | Language Practice</pre>
           undoSnapshot: null,
           adaptHistory: [],
           snapshots: [],
-          settings: { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10 }
+          settings: { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10, notifEnabled: false, notifLeadMins: 0 }
         };
       }
 
@@ -1429,6 +1594,323 @@ Evening | 30m | Language Practice</pre>
       let barChart = null;
       let doughnutChart = null;
       let lineChart = null;
+      let dirtyTabs = { track: true, build: true, goals: true, analyze: true, adapt: true };
+      let goalFilter = 'all';
+
+      const GOAL_HORIZONS = {
+        short: { label: 'Short-Term', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
+        year: { label: 'This Year', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+        long: { label: 'Long-Term', cls: 'bg-purple-500/15 text-purple-400 border-purple-500/30' },
+        life: { label: 'Life Goal', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' }
+      };
+
+      function isPastDate(dateStr) {
+        return Boolean(dateStr) && dateStr < getTodayISO();
+      }
+
+      function daysUntilISO(targetIso) {
+        if (!targetIso || !/^\d{4}-\d{2}-\d{2}$/.test(targetIso)) return null;
+        const [ty, tm, td] = targetIso.split('-').map(Number);
+        const [ny, nm, nd] = getTodayISO().split('-').map(Number);
+        const targetDt = new Date(ty, tm - 1, td);
+        const nowDt = new Date(ny, nm - 1, nd);
+        return Math.round((targetDt - nowDt) / 86400000);
+      }
+      let saveDebounceTimer = null;
+      let notifSyncDebounceTimer = null;
+      let lastNotifSignature = '';
+
+      function refreshIcons(root) {
+        if (typeof lucide === 'undefined' || !lucide.createIcons) return;
+        const scope = root || document;
+        const pending = scope.querySelectorAll ? scope.querySelectorAll('[data-lucide]') : [];
+        if (!pending.length) return;
+        try {
+          lucide.createIcons({ nodes: pending });
+        } catch (e) {
+          try { lucide.createIcons(); } catch (err) {}
+        }
+      }
+
+      // ===== Hybrid Notification Engine (Capacitor Android APK + Web PWA) =====
+      const ROUTINE_ALARM_BASE_ID = 1000;
+      const TEST_ALARM_ID = 9999;
+
+      function getCapLocalNotif() {
+        try {
+          const cap = window.Capacitor;
+          if (cap && cap.Plugins && cap.Plugins.LocalNotifications) {
+            return cap.Plugins.LocalNotifications;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function checkNotifPermission() {
+        const capNotif = getCapLocalNotif();
+        if (capNotif) {
+          try {
+            const res = await capNotif.checkPermissions();
+            const status = (res && res.display) || 'prompt';
+            return { mode: 'apk', status };
+          } catch (e) {
+            return { mode: 'apk', status: 'prompt' };
+          }
+        }
+        if (typeof Notification !== 'undefined') {
+          const perm = Notification.permission;
+          const status = perm === 'granted' ? 'granted' : perm === 'denied' ? 'denied' : 'prompt';
+          return { mode: 'web', status };
+        }
+        return { mode: 'unsupported', status: 'unsupported' };
+      }
+
+      async function requestNotifPermission() {
+        const capNotif = getCapLocalNotif();
+        if (capNotif) {
+          try {
+            const res = await capNotif.requestPermissions();
+            const status = (res && res.display) || 'prompt';
+            if (status === 'granted') {
+              showToast('Notification permission granted!');
+              if (state.settings && state.settings.notifEnabled) {
+                await scheduleRoutineNotifications({ silent: true });
+              }
+            } else {
+              showToast('Permission not granted — enable in Android Settings');
+            }
+            await renderNotifUI();
+            return status;
+          } catch (e) {
+            showToast('Could not request notification permission');
+            await renderNotifUI();
+            return 'denied';
+          }
+        }
+        if (typeof Notification !== 'undefined') {
+          try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') {
+              showToast('Browser notifications allowed!');
+              if (state.settings && state.settings.notifEnabled) {
+                await scheduleRoutineNotifications({ silent: true });
+              }
+            } else if (perm === 'denied') {
+              showToast('Notifications blocked in browser settings');
+            }
+            await renderNotifUI();
+            return perm;
+          } catch (e) {
+            showToast('Permission request failed');
+            await renderNotifUI();
+            return 'denied';
+          }
+        }
+        showToast('Notifications not supported in this browser');
+        await renderNotifUI();
+        return 'unsupported';
+      }
+
+      async function sendTestNotification() {
+        const capNotif = getCapLocalNotif();
+        const perm = await checkNotifPermission();
+        if (perm.status === 'unsupported') {
+          showToast('Notifications not supported on this device');
+          return;
+        }
+        if (perm.status !== 'granted') {
+          const asked = await requestNotifPermission();
+          if (asked !== 'granted') return;
+        }
+
+        const fireAt = new Date(Date.now() + 2000);
+        if (capNotif) {
+          try {
+            await capNotif.schedule({
+              notifications: [{
+                id: TEST_ALARM_ID,
+                title: 'Booring Reminder Test',
+                body: 'Notifications are working on your Android APK!',
+                schedule: { at: fireAt, allowWhileIdle: true }
+              }]
+            });
+            showToast('Test alert scheduled (2s)...');
+          } catch (e) {
+            showToast('Failed to schedule APK test alert');
+          }
+          return;
+        }
+
+        showToast('Test notification in 2s...');
+        setTimeout(() => {
+          try {
+            new Notification('Booring Reminder Test', {
+              body: 'Browser notifications are active!',
+              icon: 'icon.svg',
+              tag: 'booring-test'
+            });
+          } catch (e) {
+            showToast('Could not show browser notification');
+          }
+        }, 2000);
+      }
+
+      async function scheduleRoutineNotifications(opts) {
+        const silent = opts && opts.silent;
+        const capNotif = getCapLocalNotif();
+        const enabled = !!(state.settings && state.settings.notifEnabled);
+        const leadMins = Number(state.settings && state.settings.notifLeadMins) || 0;
+        const timedRoutines = (state.routines || []).filter(r => r.mode === 'time' && r.start && /^\d{1,2}:\d{2}$/.test(r.start));
+
+        if (!capNotif) {
+          if (!silent) {
+            if (!enabled) {
+              showToast('Daily reminders turned off');
+            } else {
+              showToast(`Web PWA mode: ${timedRoutines.length} time-wise block(s) ready (background OS alarms work in Android APK)`);
+            }
+          }
+          await renderNotifUI();
+          return 0;
+        }
+
+        try {
+          // Cancel previously scheduled routine alarms (1000..1999)
+          const pendingRes = await capNotif.getPending();
+          const existingIds = (pendingRes && Array.isArray(pendingRes.notifications) ? pendingRes.notifications : [])
+            .map(n => n.id)
+            .filter(id => id >= ROUTINE_ALARM_BASE_ID && id < ROUTINE_ALARM_BASE_ID + 1000);
+          if (existingIds.length > 0) {
+            await capNotif.cancel({ notifications: existingIds.map(id => ({ id })) });
+          }
+
+          if (!enabled) {
+            lastNotifSignature = '';
+            if (!silent) showToast('Daily alarms cleared');
+            await renderNotifUI();
+            return 0;
+          }
+
+          const perm = await checkNotifPermission();
+          if (perm.status !== 'granted') {
+            if (!silent) showToast('Allow notification permission first');
+            await renderNotifUI();
+            return 0;
+          }
+
+          const notifications = timedRoutines.slice(0, 900).map((r, idx) => {
+            const totalMins = ((timeToMins(r.start) - leadMins) % 1440 + 1440) % 1440;
+            const hour = Math.floor(totalMins / 60);
+            const minute = totalMins % 60;
+            const leadTxt = leadMins > 0 ? `Starts in ${leadMins}m (${r.start})` : `Time to start (${r.start}–${r.end || ''})`;
+            return {
+              id: ROUTINE_ALARM_BASE_ID + idx,
+              title: r.title,
+              body: `${leadTxt} • ${r.duration || 30}m ${r.category || 'Routine'}`,
+              schedule: {
+                on: { hour, minute },
+                repeats: true,
+                allowWhileIdle: true
+              }
+            };
+          });
+
+          if (notifications.length > 0) {
+            await capNotif.schedule({ notifications });
+          }
+          lastNotifSignature = computeNotifSignature();
+          if (!silent) {
+            showToast(notifications.length ? `Synced ${notifications.length} daily alarm(s)!` : 'No Time-wise blocks to schedule');
+          }
+          await renderNotifUI();
+          return notifications.length;
+        } catch (e) {
+          if (!silent) showToast('Failed to sync alarms');
+          await renderNotifUI();
+          return 0;
+        }
+      }
+
+      function computeNotifSignature() {
+        const st = state.settings || {};
+        const timed = (state.routines || [])
+          .filter(r => r.mode === 'time' && r.start)
+          .map(r => `${r.id}:${r.start}:${r.end}:${r.title}:${r.duration}`)
+          .join('|');
+        return `${st.notifEnabled ? 1 : 0}#${Number(st.notifLeadMins) || 0}#${timed}`;
+      }
+
+      function scheduleNotifSyncIfChanged() {
+        if (!state.settings || !state.settings.notifEnabled) return;
+        const sig = computeNotifSignature();
+        if (sig === lastNotifSignature) return;
+        clearTimeout(notifSyncDebounceTimer);
+        notifSyncDebounceTimer = setTimeout(() => {
+          scheduleRoutineNotifications({ silent: true });
+        }, 600);
+      }
+
+      async function renderNotifUI() {
+        const badge = document.getElementById('notifStatusBadge');
+        const toggle = document.getElementById('settingNotifEnabled');
+        const leadSel = document.getElementById('settingNotifLeadMins');
+        const hint = document.getElementById('notifModeHint');
+        const allowBtn = document.getElementById('notifAllowBtn');
+        const syncBtn = document.getElementById('notifSyncBtn');
+        if (!badge || !toggle || !leadSel || !hint) return;
+
+        const st = state.settings || {};
+        toggle.checked = !!st.notifEnabled;
+        leadSel.value = String([0, 5, 10].includes(Number(st.notifLeadMins)) ? Number(st.notifLeadMins) : 0);
+
+        const { mode, status } = await checkNotifPermission();
+        const timedCount = (state.routines || []).filter(r => r.mode === 'time' && r.start).length;
+
+        if (mode === 'unsupported') {
+          badge.textContent = 'Off';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-zinc-500/30 bg-zinc-500/15 text-zinc-400';
+          hint.textContent = 'Notifications are not supported in this browser environment.';
+          if (allowBtn) allowBtn.disabled = true;
+          if (syncBtn) syncBtn.disabled = true;
+          return;
+        }
+
+        if (status === 'denied') {
+          badge.textContent = 'Blocked';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-rose-500/35 bg-rose-500/15 text-rose-400';
+          hint.textContent = mode === 'apk'
+            ? 'Blocked by Android. Enable Notifications for Booring in phone App Settings.'
+            : 'Blocked in browser. Allow notifications in site settings to receive reminders.';
+          if (allowBtn) allowBtn.disabled = false;
+          if (syncBtn) syncBtn.disabled = false;
+          return;
+        }
+
+        if (!st.notifEnabled) {
+          badge.textContent = status === 'granted' ? 'Allowed' : 'Off';
+          badge.className = status === 'granted'
+            ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-sky-500/35 bg-sky-500/15 text-sky-400'
+            : 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-zinc-500/30 bg-zinc-500/15 text-zinc-400';
+          hint.textContent = mode === 'apk'
+            ? `Android APK detected • Toggle on to sync ${timedCount} Time-wise daily OS alarm(s).`
+            : `Web PWA mode • Toggle on for alerts (${timedCount} Time-wise block(s); repeating OS alarms work best in APK).`;
+          return;
+        }
+
+        if (mode === 'apk' && status === 'granted') {
+          badge.textContent = 'APK Active';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 text-emerald-400';
+          hint.textContent = `Android APK Active • ${timedCount} daily repeating OS alarm(s) synced with allowWhileIdle.`;
+        } else if (status === 'granted') {
+          badge.textContent = 'Allowed';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 text-emerald-400';
+          hint.textContent = `Web PWA mode • Permission allowed. Use Android APK for reliable repeating OS alarms.`;
+        } else {
+          badge.textContent = 'Off';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/35 bg-amber-500/15 text-amber-400';
+          hint.textContent = `Tap "Allow Permission" to activate reminders for ${timedCount} Time-wise block(s).`;
+        }
+      }
 
       function showStorageError(msg) {
         const banner = document.getElementById('storageErrorBanner');
@@ -1448,6 +1930,7 @@ Evening | 30m | Language Practice</pre>
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             theme: state.theme,
             routines: state.routines,
+            goals: state.goals || [],
             logs: state.logs,
             dayMeta: state.dayMeta,
             aiConfig: safeAiConfig,
@@ -1455,13 +1938,18 @@ Evening | 30m | Language Practice</pre>
             undoSnapshot: state.undoSnapshot,
             adaptHistory: state.adaptHistory.slice(0, 12),
             snapshots: (state.snapshots || []).slice(0, (state.settings && state.settings.maxSnapshots) || 10),
-            settings: state.settings || { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10 }
+            settings: state.settings || { autoSnapshot: true, confirmDemo: true, maxSnapshots: 10, notifEnabled: false, notifLeadMins: 0 }
           }));
         } catch (err) {
           const msg = `Storage save failed (${err && err.name ? err.name : 'Quota/Permission'}). Export a JSON backup to avoid losing progress.`;
           showStorageError(msg);
           showToast('Storage warning — export backup!');
         }
+      }
+
+      function saveStateDebounced() {
+        clearTimeout(saveDebounceTimer);
+        saveDebounceTimer = setTimeout(() => saveState(), 180);
       }
 
       function showToast(msg) {
@@ -1514,12 +2002,21 @@ Evening | 30m | Language Practice</pre>
       }
 
       function setDayMeta(dateStr, patch) {
+        if (isPastDate(dateStr)) {
+          showToast('Past dates are read-only');
+          return false;
+        }
         const cur = getDayMeta(dateStr);
         state.dayMeta[dateStr] = { ...cur, ...patch };
         saveState();
+        return true;
       }
 
-      function setRoutineProgress(dateStr, routineId, pct, reason, energyUsed, addActualMins) {
+      function setRoutineProgress(dateStr, routineId, pct, reason, energyUsed, addActualMins, deferSave, allowPast) {
+        if (!allowPast && isPastDate(dateStr)) {
+          showToast('Past dates are read-only');
+          return false;
+        }
         if (!state.logs[dateStr]) state.logs[dateStr] = {};
         const prev = state.logs[dateStr][routineId] || { pct: 0, reason: '', energyUsed: '', actualMinutes: 0 };
         const nextActual = Math.max(0, Math.round((prev.actualMinutes || 0) + (addActualMins || 0)));
@@ -1530,7 +2027,8 @@ Evening | 30m | Language Practice</pre>
           actualMinutes: nextActual,
           updatedAt: Date.now()
         };
-        saveState();
+        if (deferSave) saveStateDebounced();
+        else saveState();
       }
 
       // Priority 0: Time Conflict Detection helper
@@ -1931,7 +2429,7 @@ Evening | 30m | Language Practice</pre>
         document.getElementById('recIntensity').value = (meta.mood === 'stressed' || meta.energy === 1) ? 'essential' : 'gentle';
         updateRecoveryModalPreview();
         document.getElementById('recoveryModal').classList.remove('hidden');
-        lucide.createIcons();
+        refreshIcons();
       }
 
       // Generate smart AI Auto-Customization proposals
@@ -2232,7 +2730,7 @@ Evening | 30m | Language Practice</pre>
         };
 
         document.getElementById('adaptivePreviewModal').classList.remove('hidden');
-        lucide.createIcons();
+        refreshIcons();
       }
 
       function createSnapshot(label, kind) {
@@ -2245,6 +2743,7 @@ Evening | 30m | Language Practice</pre>
           loggedDaysCount: Object.keys(state.logs || {}).filter(d => state.logs[d] && Object.keys(state.logs[d]).length > 0).length,
           data: {
             routines: JSON.parse(JSON.stringify(state.routines)),
+            goals: JSON.parse(JSON.stringify(state.goals || [])),
             logs: JSON.parse(JSON.stringify(state.logs || {})),
             dayMeta: JSON.parse(JSON.stringify(state.dayMeta || {})),
             adaptHistory: JSON.parse(JSON.stringify((state.adaptHistory || []).slice(0, 12)))
@@ -2272,6 +2771,7 @@ Evening | 30m | Language Practice</pre>
         // Safety backup before restoring
         autoSnapshotIfEnabled('Before Restore');
         state.routines = JSON.parse(JSON.stringify(snap.data.routines || []));
+        if (Array.isArray(snap.data.goals)) state.goals = JSON.parse(JSON.stringify(snap.data.goals));
         state.logs = JSON.parse(JSON.stringify(snap.data.logs || {}));
         state.dayMeta = JSON.parse(JSON.stringify(snap.data.dayMeta || {}));
         state.adaptHistory = JSON.parse(JSON.stringify(snap.data.adaptHistory || []));
@@ -2330,7 +2830,7 @@ Evening | 30m | Language Practice</pre>
             </div>
           `;
         }).join('');
-        lucide.createIcons();
+        refreshIcons();
       }
 
       function saveUndoSnapshot() {
@@ -2385,10 +2885,15 @@ Evening | 30m | Language Practice</pre>
         }
         updateLowEnergyModalPreview();
         document.getElementById('lowEnergyModal').classList.remove('hidden');
-        lucide.createIcons();
+        refreshIcons();
       }
 
       function executeLowEnergyMode() {
+        if (isPastDate(state.activeDate)) {
+          showToast('Switch to Today to apply Low-Energy Mode');
+          document.getElementById('lowEnergyModal').classList.add('hidden');
+          return;
+        }
         const hi = Number(document.getElementById('leHighSlider').value);
         const me = Number(document.getElementById('leMedSlider').value);
         const lo = Number(document.getElementById('leLowSlider').value);
@@ -2423,9 +2928,9 @@ Evening | 30m | Language Practice</pre>
       }
 
       // Tab Switching
-      function switchTab(tab) {
+      function switchTab(tab, skipRender) {
         state.activeTab = tab;
-        ['track', 'build', 'analyze', 'adapt'].forEach(t => {
+        ['track', 'build', 'goals', 'analyze', 'adapt'].forEach(t => {
           const sec = document.getElementById(`view-${t}`);
           if (sec) sec.classList.toggle('hidden', t !== tab);
         });
@@ -2446,14 +2951,33 @@ Evening | 30m | Language Practice</pre>
           }`;
         });
 
-        if (tab === 'analyze') {
+        if (skipRender) return;
+        if (dirtyTabs[tab]) {
+          const analytics = computeAnalytics();
+          const proposals = generateProposals(analytics);
+          if (tab === 'track') renderTrackView(analytics, proposals);
+          else if (tab === 'build') renderBuildView();
+          else if (tab === 'goals') renderGoalsView();
+          else if (tab === 'analyze') renderAnalyzeView(analytics);
+          else if (tab === 'adapt') renderAdaptView(analytics, proposals);
+          dirtyTabs[tab] = false;
+          refreshIcons(document.getElementById(`view-${tab}`));
+        } else if (tab === 'analyze') {
           renderCharts(computeAnalytics());
         }
-        lucide.createIcons();
       }
 
       // Render Track View
       function renderTrackView(analytics, proposals) {
+        const readOnly = isPastDate(state.activeDate);
+        const lockBanner = document.getElementById('pastDateLockBanner');
+        const lockText = document.getElementById('pastDateLockText');
+        if (lockBanner) {
+          lockBanner.classList.toggle('hidden', !readOnly);
+          if (readOnly && lockText) {
+            lockText.textContent = `Viewing past history (${state.activeDate}) — read-only mode so past records stay accurate.`;
+          }
+        }
         document.getElementById('kpiOverallPct').textContent = `${analytics.overallPct}%`;
         document.getElementById('kpiOverallSub').textContent = `${analytics.doneCount} / ${state.routines.length} blocks done`;
 
@@ -2504,9 +3028,10 @@ Evening | 30m | Language Practice</pre>
             : btn.dataset.dayMode === 'half'
               ? 'bg-sky-500 text-black'
               : 'bg-honey-500 text-black';
+          btn.disabled = readOnly;
           btn.className = `day-mode-btn px-3 py-1.5 rounded-lg font-semibold transition ${
             active ? activeCls : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-          }`;
+          } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}`;
         });
 
         // Render Routine Health Score (Track strip)
@@ -2618,25 +3143,39 @@ Evening | 30m | Language Practice</pre>
         const meta = getDayMeta(state.activeDate);
         document.querySelectorAll('.mood-btn').forEach(btn => {
           const active = btn.dataset.mood === meta.mood;
+          btn.disabled = readOnly;
           btn.className = `mood-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition ${
             active
               ? 'bg-honey-500 text-black border-amber-400'
               : 'border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)]'
-          }`;
+          } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}`;
         });
         document.querySelectorAll('.energy-lvl-btn').forEach(btn => {
           const lvl = Number(btn.dataset.energyLvl);
           const active = meta.energy >= lvl && meta.energy > 0;
+          btn.disabled = readOnly;
           btn.className = `energy-lvl-btn w-7 h-7 rounded-lg text-[11px] font-bold border transition tabular-nums ${
             active
               ? (meta.energy <= 2 ? 'bg-rose-500 text-white border-rose-400' : meta.energy === 3 ? 'bg-amber-500 text-black border-amber-400' : 'bg-emerald-500 text-black border-emerald-400')
               : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
-          }`;
+          } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}`;
         });
         const moodNoteEl = document.getElementById('dayMoodNoteInput');
-        if (moodNoteEl && document.activeElement !== moodNoteEl) {
-          moodNoteEl.value = meta.note || '';
+        if (moodNoteEl) {
+          moodNoteEl.disabled = readOnly;
+          moodNoteEl.placeholder = readOnly ? 'Past note (read-only)' : 'Short note: how did today feel?';
+          if (document.activeElement !== moodNoteEl) moodNoteEl.value = meta.note || '';
         }
+        const recTrackBtn = document.getElementById('openRecoveryTrackBtn');
+        if (recTrackBtn) recTrackBtn.disabled = readOnly;
+        ['timerToggleBtn', 'timerLogPartialBtn', 'timerCompleteBtn'].forEach(id => {
+          const tb = document.getElementById(id);
+          if (tb) {
+            tb.disabled = readOnly && !timerRunning;
+            tb.classList.toggle('opacity-40', readOnly && !timerRunning);
+            tb.classList.toggle('cursor-not-allowed', readOnly && !timerRunning);
+          }
+        });
 
         // Routine List
         const container = document.getElementById('trackList');
@@ -2694,28 +3233,28 @@ Evening | 30m | Language Practice</pre>
                 </div>
 
                 <div class="text-right shrink-0">
-                  <div class="text-xl font-bold tabular-nums" style="color:${barColor}">${x.todayPct}%</div>
-                  <div class="text-[10px] text-[var(--text-muted)] tabular-nums">${Math.round(x.effectiveDuration * x.todayPct / 100)} / ${x.effectiveDuration}m${x.actualMinutes > 0 ? ` • <span class="text-sky-400">${x.actualMinutes}m timer</span>` : ''}</div>
+                  <div data-pct-label class="text-xl font-bold tabular-nums" style="color:${barColor}">${x.todayPct}%</div>
+                  <div data-min-label class="text-[10px] text-[var(--text-muted)] tabular-nums">${Math.round(x.effectiveDuration * x.todayPct / 100)} / ${x.effectiveDuration}m${x.actualMinutes > 0 ? ` • <span class="text-sky-400">${x.actualMinutes}m timer</span>` : ''}</div>
                 </div>
               </div>
 
               <!-- Progress Slider -->
               <div class="flex items-center gap-3">
                 <input type="range" min="0" max="100" step="5" value="${x.todayPct}"
-                  data-slider-id="${escapeHtml(r.id)}"
-                  class="honey-slider flex-1" aria-label="Completion percent for ${escapeHtml(r.title)}" />
+                  data-slider-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
+                  class="honey-slider flex-1 ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}" aria-label="Completion percent for ${escapeHtml(r.title)}" />
               </div>
 
               <!-- Quick % Pills -->
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${[0, 25, 50, 75, 100].map(val => `
-                    <button type="button" data-quick-pct="${val}" data-id="${escapeHtml(r.id)}"
+                    <button type="button" data-quick-pct="${val}" data-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
                       class="px-2.5 py-1 rounded-lg text-[11px] font-semibold tabular-nums border transition ${
                         x.todayPct === val && (val > 0 || x.hasTodayEntry)
                           ? 'bg-honey-500 text-black border-amber-400'
                           : 'border-[var(--border-subtle)] bg-black/20 hover:bg-white/10 text-[var(--text-muted)]'
-                      }">
+                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}">
                       ${val === 0 ? 'Skip (0%)' : val + '%'}
                     </button>
                   `).join('')}
@@ -2740,10 +3279,10 @@ Evening | 30m | Language Practice</pre>
                         ? 'bg-amber-500/20 text-amber-300 border-amber-500/45 font-bold'
                         : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45 font-bold';
                   return `
-                    <button type="button" data-energy-used="${en}" data-id="${escapeHtml(r.id)}"
+                    <button type="button" data-energy-used="${en}" data-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
                       class="px-2 py-0.5 rounded-full text-[10px] border transition ${
                         active ? activeCls : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
-                      }">
+                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}">
                       ${en}
                     </button>
                   `;
@@ -2755,12 +3294,12 @@ Evening | 30m | Language Practice</pre>
                 <div class="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] text-[var(--text-muted)] mr-1">Reason?</span>
                   ${SKIP_REASONS.map(rs => `
-                    <button type="button" data-reason="${escapeHtml(rs)}" data-id="${escapeHtml(r.id)}"
+                    <button type="button" data-reason="${escapeHtml(rs)}" data-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
                       class="px-2 py-0.5 rounded-full text-[10px] border transition ${
                         x.lastReason === rs
                           ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-semibold'
                           : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
-                      }">
+                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}">
                       ${escapeHtml(rs)}
                     </button>
                   `).join('')}
@@ -2769,6 +3308,140 @@ Evening | 30m | Language Practice</pre>
             </div>
           `;
         }).join('');
+      }
+
+      // Render Goals View
+      function renderGoalsView() {
+        const goals = Array.isArray(state.goals) ? state.goals : [];
+        const activeGoals = goals.filter(g => (g.progress || 0) < 100);
+        const doneGoals = goals.filter(g => (g.progress || 0) >= 100);
+
+        document.getElementById('goalKpiActive').textContent = String(activeGoals.length);
+        document.getElementById('goalKpiDone').textContent = String(doneGoals.length);
+
+        const withDates = activeGoals
+          .filter(g => g.targetDate)
+          .map(g => ({ g, days: daysUntilISO(g.targetDate) }))
+          .filter(x => x.days !== null)
+          .sort((a, b) => a.days - b.days);
+
+        const nextEl = document.getElementById('goalKpiNext');
+        if (withDates.length) {
+          const nxt = withDates[0];
+          nextEl.textContent = nxt.days < 0
+            ? `${Math.abs(nxt.days)}d overdue`
+            : nxt.days === 0
+              ? 'Today!'
+              : `${nxt.days}d left`;
+          nextEl.title = `${nxt.g.title} (${nxt.g.targetDate})`;
+        } else {
+          nextEl.textContent = '—';
+          nextEl.title = '';
+        }
+
+        // Sync linked routine dropdown options
+        const linkSel = document.getElementById('goalLinkedRoutineInput');
+        if (linkSel) {
+          const curVal = linkSel.value;
+          linkSel.innerHTML = `<option value="">— No linked routine —</option>` +
+            (state.routines || []).map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.title)}</option>`).join('');
+          linkSel.value = curVal;
+        }
+
+        // Filter pills styling
+        document.querySelectorAll('.goal-filter').forEach(btn => {
+          const active = btn.dataset.goalFilter === goalFilter;
+          btn.className = `goal-filter px-3 py-1.5 rounded-full text-xs font-semibold transition border ${
+            active
+              ? 'bg-honey-500 text-black border-amber-400'
+              : 'glass-card text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-main)]'
+          }`;
+        });
+
+        const listEl = document.getElementById('goalsList');
+        const filtered = goals.filter(g => goalFilter === 'all' || g.horizon === goalFilter);
+        if (!filtered.length) {
+          listEl.innerHTML = `
+            <div class="glass-card rounded-2xl p-8 text-center md:col-span-2 space-y-2">
+              <div class="text-sm font-semibold">${goals.length ? 'No goals in this horizon yet' : 'Set your first goal above'}</div>
+              <p class="text-xs text-[var(--text-muted)]">Add a Short-Term target, This Year goal, Long-Term plan, or Life Goal so your daily routine points toward something real.</p>
+            </div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(g => {
+          const hz = GOAL_HORIZONS[g.horizon] || GOAL_HORIZONS.year;
+          const pct = Math.min(100, Math.max(0, Number(g.progress) || 0));
+          const isDone = pct >= 100;
+          const days = daysUntilISO(g.targetDate);
+          let deadlineBadge = '';
+          if (isDone) {
+            deadlineBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">Achieved</span>`;
+          } else if (days !== null) {
+            const cls = days < 0
+              ? 'border-rose-500/35 bg-rose-500/15 text-rose-400'
+              : days <= 7
+                ? 'border-amber-500/35 bg-amber-500/15 text-amber-400'
+                : 'border-sky-500/30 bg-sky-500/15 text-sky-400';
+            const txt = days < 0 ? `${Math.abs(days)}d overdue` : days === 0 ? 'Due today' : `${days}d left`;
+            deadlineBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${cls} tabular-nums">${txt}</span>`;
+          }
+          const linked = g.linkedRoutineId ? (state.routines || []).find(r => r.id === g.linkedRoutineId) : null;
+          const barColor = isDone ? '#34d399' : pct >= 50 ? '#f5a623' : '#38bdf8';
+
+          return `
+            <div class="glass-card rounded-2xl p-4 space-y-3" data-goal-id="${escapeHtml(g.id)}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${hz.cls}">${hz.label}</span>
+                    ${deadlineBadge}
+                  </div>
+                  <h3 class="text-sm sm:text-base font-bold leading-snug ${isDone ? 'line-through text-[var(--text-muted)]' : ''}">${escapeHtml(g.title)}</h3>
+                  <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-2">
+                    ${g.targetDate ? `<span class="tabular-nums">Target: ${escapeHtml(g.targetDate)}</span>` : '<span>No deadline set</span>'}
+                    ${linked ? `<span class="text-amber-400">• Routine: ${escapeHtml(linked.title)}</span>` : ''}
+                  </div>
+                  ${g.why ? `<p class="text-[11px] text-[var(--text-muted)] italic">${escapeHtml(g.why)}</p>` : ''}
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-lg font-bold tabular-nums goal-pct-label" style="color:${barColor}">${pct}%</div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <input type="range" min="0" max="100" step="5" value="${pct}" data-goal-slider="${escapeHtml(g.id)}" class="honey-slider flex-1" aria-label="Progress for ${escapeHtml(g.title)}" />
+              </div>
+
+              <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)]">
+                <button type="button" data-goal-done="${escapeHtml(g.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition ${isDone ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/35' : 'border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)]'}">
+                  ${isDone ? 'Completed ✓' : 'Mark 100%'}
+                </button>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-goal-edit="${escapeHtml(g.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-amber-400" title="Edit goal" aria-label="Edit goal">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-goal-delete="${escapeHtml(g.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-rose-500/20 text-rose-400" title="Delete goal" aria-label="Delete goal">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function resetGoalForm() {
+        document.getElementById('editGoalId').value = '';
+        document.getElementById('goalTitleInput').value = '';
+        document.getElementById('goalHorizonInput').value = 'year';
+        document.getElementById('goalTargetDateInput').value = '';
+        document.getElementById('goalLinkedRoutineInput').value = '';
+        document.getElementById('goalWhyInput').value = '';
+        document.getElementById('goalFormHeading').textContent = 'Add New Goal';
+        document.getElementById('saveGoalBtn').innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Save Goal';
+        document.getElementById('cancelGoalEditBtn').classList.add('hidden');
+        refreshIcons(document.getElementById('goalForm'));
       }
 
       // Render Build View
@@ -2956,129 +3629,132 @@ Evening | 30m | Language Practice</pre>
         const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
         const textColor = isDark ? '#9898a6' : '#5c5c69';
 
-        // Bar Chart
-        const barCtx = document.getElementById('routineBarChart').getContext('2d');
-        if (barChart) barChart.destroy();
+        // Bar Chart (reused instance for smooth updates)
         const barLabels = analytics.perRoutine.map(x => x.routine.title.length > 20 ? x.routine.title.slice(0, 18) + '…' : x.routine.title);
         const barValues = analytics.perRoutine.map(x => x.avgPct);
         const barColors = barValues.map(v => v >= 80 ? '#34d399' : v >= 40 ? '#f5a623' : '#fb7185');
-
-        barChart = new Chart(barCtx, {
-          type: 'bar',
-          data: {
-            labels: barLabels,
-            datasets: [{
-              label: 'Completion %',
-              data: barValues,
-              backgroundColor: barColors,
-              borderRadius: 6,
-              maxBarThickness: 26
-            }]
-          },
-          options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              x: {
-                min: 0,
-                max: 100,
-                grid: { color: gridColor },
-                ticks: { color: textColor, callback: v => v + '%' }
-              },
-              y: {
-                grid: { display: false },
-                ticks: { color: textColor, font: { size: 11 } }
-              }
+        if (barChart) {
+          barChart.data.labels = barLabels;
+          barChart.data.datasets[0].data = barValues;
+          barChart.data.datasets[0].backgroundColor = barColors;
+          barChart.options.scales.x.grid.color = gridColor;
+          barChart.options.scales.x.ticks.color = textColor;
+          barChart.options.scales.y.ticks.color = textColor;
+          barChart.update('none');
+        } else {
+          const barCtx = document.getElementById('routineBarChart').getContext('2d');
+          barChart = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+              labels: barLabels,
+              datasets: [{
+                label: 'Completion %',
+                data: barValues,
+                backgroundColor: barColors,
+                borderRadius: 6,
+                maxBarThickness: 26
+              }]
             },
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: { label: ctx => `${ctx.parsed.x}% completed` }
+            options: {
+              indexAxis: 'y',
+              animation: false,
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: textColor, callback: v => v + '%' } },
+                y: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => `${ctx.parsed.x}% completed` } }
               }
             }
-          }
-        });
+          });
+        }
 
-        // Doughnut Chart
-        const dCtx = document.getElementById('categoryDoughnutChart').getContext('2d');
-        if (doughnutChart) doughnutChart.destroy();
+        // Doughnut Chart (reused instance)
         const catKeys = Object.keys(analytics.catPlanned);
         const catVals = catKeys.map(k => Math.round(analytics.catLogged[k] || 0));
         const hasLogged = catVals.some(v => v > 0);
-        doughnutChart = new Chart(dCtx, {
-          type: 'doughnut',
-          data: {
-            labels: catKeys,
-            datasets: [{
-              data: hasLogged ? catVals : catKeys.map(k => analytics.catPlanned[k]),
-              backgroundColor: catKeys.map(k => CATEGORY_COLORS[k] || '#f5a623'),
-              borderWidth: 2,
-              borderColor: isDark ? '#14141b' : '#ffffff'
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '62%',
-            plugins: {
-              legend: {
-                position: 'bottom',
-                labels: { color: textColor, boxWidth: 10, font: { size: 11 } }
-              },
-              tooltip: {
-                callbacks: {
-                  label: ctx => `${ctx.label}: ${ctx.parsed}m ${hasLogged ? 'logged' : 'planned'}`
-                }
+        const dData = hasLogged ? catVals : catKeys.map(k => analytics.catPlanned[k]);
+        const dColors = catKeys.map(k => CATEGORY_COLORS[k] || '#f5a623');
+        if (doughnutChart) {
+          doughnutChart.data.labels = catKeys;
+          doughnutChart.data.datasets[0].data = dData;
+          doughnutChart.data.datasets[0].backgroundColor = dColors;
+          doughnutChart.data.datasets[0].borderColor = isDark ? '#14141b' : '#ffffff';
+          doughnutChart.options.plugins.legend.labels.color = textColor;
+          doughnutChart.options.plugins.tooltip.callbacks.label = ctx => `${ctx.label}: ${ctx.parsed}m ${hasLogged ? 'logged' : 'planned'}`;
+          doughnutChart.update('none');
+        } else {
+          const dCtx = document.getElementById('categoryDoughnutChart').getContext('2d');
+          doughnutChart = new Chart(dCtx, {
+            type: 'doughnut',
+            data: {
+              labels: catKeys,
+              datasets: [{
+                data: dData,
+                backgroundColor: dColors,
+                borderWidth: 2,
+                borderColor: isDark ? '#14141b' : '#ffffff'
+              }]
+            },
+            options: {
+              animation: false,
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 11 } } },
+                tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed}m ${hasLogged ? 'logged' : 'planned'}` } }
               }
             }
-          }
-        });
+          });
+        }
 
-        // Line Chart
-        const lCtx = document.getElementById('trendLineChart').getContext('2d');
-        if (lineChart) lineChart.destroy();
+        // Line Chart (reused instance)
         const tLabels = analytics.trendLabels.length ? analytics.trendLabels : [state.activeDate.slice(5)];
         const tVals = analytics.trendValues.length ? analytics.trendValues : [analytics.overallPct];
-
-        lineChart = new Chart(lCtx, {
-          type: 'line',
-          data: {
-            labels: tLabels,
-            datasets: [{
-              label: 'Daily Avg %',
-              data: tVals,
-              borderColor: '#f5a623',
-              backgroundColor: 'rgba(245, 166, 35, 0.14)',
-              fill: true,
-              tension: 0.35,
-              pointRadius: 5,
-              pointBackgroundColor: '#f5a623'
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              y: {
-                min: 0,
-                max: 100,
-                grid: { color: gridColor },
-                ticks: { color: textColor, callback: v => v + '%' }
-              },
-              x: {
-                grid: { color: gridColor },
-                ticks: { color: textColor }
-              }
+        if (lineChart) {
+          lineChart.data.labels = tLabels;
+          lineChart.data.datasets[0].data = tVals;
+          lineChart.options.scales.y.grid.color = gridColor;
+          lineChart.options.scales.y.ticks.color = textColor;
+          lineChart.options.scales.x.grid.color = gridColor;
+          lineChart.options.scales.x.ticks.color = textColor;
+          lineChart.update('none');
+        } else {
+          const lCtx = document.getElementById('trendLineChart').getContext('2d');
+          lineChart = new Chart(lCtx, {
+            type: 'line',
+            data: {
+              labels: tLabels,
+              datasets: [{
+                label: 'Daily Avg %',
+                data: tVals,
+                borderColor: '#f5a623',
+                backgroundColor: 'rgba(245, 166, 35, 0.14)',
+                fill: true,
+                tension: 0.35,
+                pointRadius: 5,
+                pointBackgroundColor: '#f5a623'
+              }]
             },
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: { label: ctx => `${ctx.parsed.y}% daily average` }
+            options: {
+              animation: false,
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: textColor, callback: v => v + '%' } },
+                x: { grid: { color: gridColor }, ticks: { color: textColor } }
+              },
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: ctx => `${ctx.parsed.y}% daily average` } }
               }
             }
-          }
-        });
+          });
+        }
       }
 
       // Render AI Adapt View
@@ -3189,7 +3865,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         const btn = document.getElementById('runByokAiBtn');
         btn.disabled = true;
         btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Thinking...';
-        lucide.createIcons();
+        refreshIcons();
 
         try {
           let replyText = '';
@@ -3241,7 +3917,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         } finally {
           btn.disabled = false;
           btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ask AI';
-          lucide.createIcons();
+          refreshIcons();
         }
       }
 
@@ -3272,7 +3948,9 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           const en = entry && entry.energyUsed ? entry.energyUsed : '—';
           const reason = entry && entry.reason ? entry.reason : '—';
           const slot = r.mode === 'time' ? `${r.start}–${r.end}` : `${r.zone} block`;
-          lines.push(`| ${r.title} | ${slot} | ${r.duration}m | ${pct}% | ${en} | ${reason} |`);
+          const effD = getEffectiveDuration(r, meta.dayMode || 'full');
+          const durLabel = effD !== r.duration ? `${effD}m (Full ${r.duration}m)` : `${r.duration}m`;
+          lines.push(`| ${r.title} | ${slot} | ${durLabel} | ${pct}% | ${en} | ${reason} |`);
         });
 
         const props = generateProposals(analytics);
@@ -3336,7 +4014,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
                 rt = { id: uid(), title: String(row.routine), category: 'Personal', mode: 'block', start: '', end: '', zone: 'Morning', duration: 45, priority: 'Medium', energy: 'Normal', notes: 'Imported' };
                 state.routines.push(rt);
               }
-              setRoutineProgress(String(row.date), rt.id, Number(row.pct) || 0, row.reason || '', row.energy || '');
+              setRoutineProgress(String(row.date), rt.id, Number(row.pct) || 0, row.reason || '', row.energy || '', 0, false, true);
               merged++;
             });
           }
@@ -3372,7 +4050,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           }
           const pct = Math.min(100, Math.max(0, Number(pctRaw) || 0));
           const validEn = ENERGY_USED_OPTIONS.find(e => e.toLowerCase() === energyRaw.toLowerCase()) || '';
-          setRoutineProgress(dateRaw, rt.id, pct, reasonRaw, validEn);
+          setRoutineProgress(dateRaw, rt.id, pct, reasonRaw, validEn, 0, false, true);
           imported++;
         });
         saveState();
@@ -3453,13 +4131,35 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
       function renderAll() {
         document.getElementById('activeDateInput').value = state.activeDate;
+        dirtyTabs = { track: true, build: true, goals: true, analyze: true, adapt: true };
         const analytics = computeAnalytics();
         const proposals = generateProposals(analytics);
-        renderTrackView(analytics, proposals);
-        renderBuildView();
-        renderAnalyzeView(analytics);
-        renderAdaptView(analytics, proposals);
-        lucide.createIcons();
+
+        // Always keep header/mobile AI Adapt badges & undo button synced
+        ['adaptBadgeDesktop', 'adaptBadgeMobile'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (proposals.length > 0) {
+            el.textContent = String(proposals.length);
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+        const undoBtn = document.getElementById('undoAdaptBtn');
+        if (undoBtn) undoBtn.classList.toggle('hidden', !state.undoSnapshot);
+
+        // Render ONLY the visible active tab immediately (other tabs render on demand)
+        const tab = state.activeTab || 'track';
+        if (tab === 'track') renderTrackView(analytics, proposals);
+        else if (tab === 'build') renderBuildView();
+        else if (tab === 'goals') renderGoalsView();
+        else if (tab === 'analyze') renderAnalyzeView(analytics);
+        else if (tab === 'adapt') renderAdaptView(analytics, proposals);
+        dirtyTabs[tab] = false;
+
+        refreshIcons(document.getElementById(`view-${tab}`));
+        scheduleNotifSyncIfChanged();
       }
 
       // Timer helpers
@@ -3479,7 +4179,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           clearInterval(timerInterval);
           timerRunning = false;
           btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Resume';
-          lucide.createIcons();
+          refreshIcons();
           return;
         }
         if (!timerTargetDate) timerTargetDate = state.activeDate;
@@ -3490,7 +4190,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         }
         timerRunning = true;
         btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause';
-        lucide.createIcons();
+        refreshIcons();
         clearInterval(timerInterval);
         timerInterval = setInterval(() => {
           if (timerSecondsLeft > 0) {
@@ -3554,7 +4254,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('saveRoutineBtn').innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Add to Routine';
         document.getElementById('cancelEditBtn').classList.add('hidden');
         updateDurationPreview();
-        lucide.createIcons();
+        refreshIcons();
       }
 
       function startEditRoutine(id) {
@@ -3579,7 +4279,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('formHeading').textContent = `Editing: ${r.title}`;
         document.getElementById('saveRoutineBtn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Save Changes';
         document.getElementById('cancelEditBtn').classList.remove('hidden');
-        lucide.createIcons();
+        refreshIcons();
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -3665,20 +4365,145 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('activeDateInput').addEventListener('change', e => {
           if (e.target.value) {
             state.activeDate = e.target.value;
+            if (!timerRunning) timerSecondsLeft = 0;
             renderAll();
           }
         });
         document.getElementById('prevDayBtn').addEventListener('click', () => {
           state.activeDate = addDaysISO(state.activeDate, -1);
+          if (!timerRunning) timerSecondsLeft = 0;
           renderAll();
         });
         document.getElementById('nextDayBtn').addEventListener('click', () => {
           state.activeDate = addDaysISO(state.activeDate, 1);
+          if (!timerRunning) timerSecondsLeft = 0;
           renderAll();
         });
         document.getElementById('todayBtn').addEventListener('click', () => {
           state.activeDate = getTodayISO();
+          if (!timerRunning) timerSecondsLeft = 0;
           renderAll();
+        });
+        document.getElementById('backToTodayLockBtn').addEventListener('click', () => {
+          state.activeDate = getTodayISO();
+          if (!timerRunning) timerSecondsLeft = 0;
+          renderAll();
+          showToast('Back to Today (editable)');
+        });
+
+        // Goals Form & Actions
+        document.getElementById('cancelGoalEditBtn').addEventListener('click', resetGoalForm);
+        document.getElementById('goalForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('goalTitleInput').value.trim();
+          if (!title) return;
+          if (!Array.isArray(state.goals)) state.goals = [];
+          const editId = document.getElementById('editGoalId').value;
+          const horizon = document.getElementById('goalHorizonInput').value || 'year';
+          const targetDate = document.getElementById('goalTargetDateInput').value || '';
+          const linkedRoutineId = document.getElementById('goalLinkedRoutineInput').value || '';
+          const why = document.getElementById('goalWhyInput').value.trim();
+
+          if (editId) {
+            const idx = state.goals.findIndex(g => g.id === editId);
+            if (idx !== -1) {
+              state.goals[idx] = { ...state.goals[idx], title, horizon, targetDate, linkedRoutineId, why };
+              showToast(`Updated goal "${title}"`);
+            }
+          } else {
+            state.goals.unshift({
+              id: 'gl_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3),
+              title,
+              horizon,
+              targetDate,
+              linkedRoutineId,
+              why,
+              progress: 0,
+              createdAt: getTodayISO()
+            });
+            showToast(`Added goal "${title}"`);
+          }
+          saveState();
+          resetGoalForm();
+          dirtyTabs.goals = true;
+          renderGoalsView();
+          refreshIcons(document.getElementById('view-goals'));
+        });
+
+        document.querySelectorAll('.goal-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            goalFilter = btn.dataset.goalFilter;
+            renderGoalsView();
+            refreshIcons(document.getElementById('view-goals'));
+          });
+        });
+
+        const goalsListEl = document.getElementById('goalsList');
+        goalsListEl.addEventListener('input', e => {
+          const gid = e.target.dataset.goalSlider;
+          if (!gid) return;
+          const g = (state.goals || []).find(x => x.id === gid);
+          if (!g) return;
+          const val = Number(e.target.value);
+          g.progress = val;
+          saveStateDebounced();
+          const card = e.target.closest('[data-goal-id]');
+          const lbl = card && card.querySelector('.goal-pct-label');
+          if (lbl) {
+            lbl.textContent = `${val}%`;
+            lbl.style.color = val >= 100 ? '#34d399' : val >= 50 ? '#f5a623' : '#38bdf8';
+          }
+        });
+        goalsListEl.addEventListener('change', e => {
+          if (e.target.dataset.goalSlider) {
+            saveState();
+            renderGoalsView();
+            refreshIcons(document.getElementById('view-goals'));
+          }
+        });
+        goalsListEl.addEventListener('click', e => {
+          const doneBtn = e.target.closest('[data-goal-done]');
+          if (doneBtn) {
+            const g = (state.goals || []).find(x => x.id === doneBtn.dataset.goalDone);
+            if (!g) return;
+            g.progress = g.progress >= 100 ? 0 : 100;
+            saveState();
+            renderGoalsView();
+            refreshIcons(document.getElementById('view-goals'));
+            showToast(g.progress >= 100 ? `Goal achieved: "${g.title}"!` : 'Goal reopened');
+            return;
+          }
+          const editBtn = e.target.closest('[data-goal-edit]');
+          if (editBtn) {
+            const g = (state.goals || []).find(x => x.id === editBtn.dataset.goalEdit);
+            if (!g) return;
+            document.getElementById('editGoalId').value = g.id;
+            document.getElementById('goalTitleInput').value = g.title;
+            document.getElementById('goalHorizonInput').value = g.horizon || 'year';
+            document.getElementById('goalTargetDateInput').value = g.targetDate || '';
+            const validLink = g.linkedRoutineId && (state.routines || []).some(r => r.id === g.linkedRoutineId);
+            document.getElementById('goalLinkedRoutineInput').value = validLink ? g.linkedRoutineId : '';
+            document.getElementById('goalWhyInput').value = g.why || '';
+            document.getElementById('goalFormHeading').textContent = `Editing: ${g.title}`;
+            document.getElementById('saveGoalBtn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Update Goal';
+            document.getElementById('cancelGoalEditBtn').classList.remove('hidden');
+            refreshIcons(document.getElementById('goalForm'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const delBtn = e.target.closest('[data-goal-delete]');
+          if (delBtn) {
+            const gid = delBtn.dataset.goalDelete;
+            const g = (state.goals || []).find(x => x.id === gid);
+            openConfirm('Delete Goal?', `Remove "${g ? g.title : 'this goal'}"?`, 'Delete', () => {
+              state.goals = (state.goals || []).filter(x => x.id !== gid);
+              if (document.getElementById('editGoalId').value === gid) resetGoalForm();
+              saveState();
+              renderGoalsView();
+              refreshIcons(document.getElementById('view-goals'));
+              showToast('Goal deleted');
+            });
+          }
         });
 
         // Demo Data & Undo
@@ -3744,13 +4569,13 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           const id = e.target.dataset.sliderId;
           if (!id) return;
           const val = Number(e.target.value);
-          setRoutineProgress(state.activeDate, id, val);
+          setRoutineProgress(state.activeDate, id, val, undefined, undefined, 0, true);
           // lightweight live update on card text without losing focus
           const card = e.target.closest('[data-routine-id]');
           if (card) {
             const r = state.routines.find(x => x.id === id);
-            const pctEl = card.querySelector('.text-xl.font-bold');
-            const minEl = pctEl && pctEl.nextElementSibling;
+            const pctEl = card.querySelector('[data-pct-label]');
+            const minEl = card.querySelector('[data-min-label]');
             if (pctEl) {
               pctEl.textContent = `${val}%`;
               pctEl.style.color = val >= 80 ? '#34d399' : val >= 40 ? '#f5a623' : '#fb7185';
@@ -3819,7 +4644,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             document.getElementById('focusMeta').textContent = `${r.mode === 'time' ? r.start + ' – ' + r.end : r.zone + ' Block'} • ${effDur}m focus timer ready`;
             document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
             updateTimerDisplay();
-            lucide.createIcons();
+            refreshIcons();
             window.scrollTo({ top: 0, behavior: 'smooth' });
             showToast(`Timer loaded for "${r.title}"`);
           }
@@ -3986,7 +4811,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
           lines.forEach(line => {
             // Format 1: 06:30-07:15 Title
-            const timeMatch = line.match(/^(\d{1,2}:\d{2})\s*[-–to]+\s*(\d{1,2}:\d{2})\s+(.+)$/i);
+            const timeMatch = line.match(/^(\d{1,2}:\d{2})\s*(?:[-–]|to)\s*(\d{1,2}:\d{2})\s+(.+)$/i);
             if (timeMatch) {
               const s = timeMatch[1].padStart(5, '0');
               const en = timeMatch[2].padStart(5, '0');
@@ -4068,6 +4893,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             app: 'Booring',
             exportedAt: new Date().toISOString(),
             routines: state.routines,
+            goals: state.goals || [],
             logs: state.logs,
             dayMeta: state.dayMeta,
             adaptHistory: state.adaptHistory,
@@ -4111,6 +4937,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               if (!Array.isArray(data.routines)) throw new Error('Invalid format');
               autoSnapshotIfEnabled('Before JSON Restore');
               state.routines = data.routines;
+              if (Array.isArray(data.goals)) state.goals = data.goals;
               state.logs = data.logs || {};
               if (data.dayMeta && typeof data.dayMeta === 'object') state.dayMeta = data.dayMeta;
               if (Array.isArray(data.snapshots)) state.snapshots = data.snapshots;
@@ -4137,6 +4964,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           openConfirm('Reset All App Data?', 'A safety snapshot will be saved automatically in Settings → Snapshots before restoring the starter template.', 'Snapshot & Reset', () => {
             autoSnapshotIfEnabled('Before Reset Everything');
             state.routines = defaultRoutine();
+            state.goals = [];
             state.logs = {};
             state.dayMeta = {};
             state.dismissedProposals = [];
@@ -4209,7 +5037,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           timerSecondsLeft = effDur * 60;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
           updateTimerDisplay();
-          lucide.createIcons();
+          refreshIcons();
           showToast('Timer reset');
         });
 
@@ -4314,7 +5142,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           document.getElementById('reportDateSub').textContent = `Date: ${state.activeDate}`;
           document.getElementById('reportPreviewText').value = buildDailyReportMarkdown(state.activeDate);
           reportModal.classList.remove('hidden');
-          lucide.createIcons();
+          refreshIcons();
         }
         document.getElementById('openDailyReportBtn').addEventListener('click', openReportModal);
         document.getElementById('openDailyReportAnalyzeBtn').addEventListener('click', openReportModal);
@@ -4413,6 +5241,11 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           document.getElementById(id).addEventListener('change', updateRecoveryModalPreview);
         });
         document.getElementById('applyRecoveryBtn').addEventListener('click', () => {
+          if (isPastDate(state.activeDate)) {
+            showToast('Switch to Today to apply Recovery Plan');
+            document.getElementById('recoveryModal').classList.add('hidden');
+            return;
+          }
           if (!currentRecoveryPlan || !currentRecoveryPlan.kept.length) {
             document.getElementById('recoveryModal').classList.add('hidden');
             showToast('Nothing to reschedule right now');
@@ -4450,7 +5283,45 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         const settingsModal = document.getElementById('settingsModal');
         document.getElementById('openSettingsBtn').addEventListener('click', () => {
           renderSnapshotsUI();
+          renderNotifUI();
           settingsModal.classList.remove('hidden');
+          refreshIcons(settingsModal);
+        });
+
+        // Notifications & Reminders controls
+        document.getElementById('settingNotifEnabled').addEventListener('change', async e => {
+          state.settings.notifEnabled = e.target.checked;
+          saveState();
+          if (e.target.checked) {
+            const perm = await checkNotifPermission();
+            if (perm.status !== 'granted') {
+              await requestNotifPermission();
+            } else {
+              await scheduleRoutineNotifications();
+            }
+          } else {
+            await scheduleRoutineNotifications();
+          }
+          renderNotifUI();
+        });
+        document.getElementById('settingNotifLeadMins').addEventListener('change', async e => {
+          state.settings.notifLeadMins = Number(e.target.value) || 0;
+          saveState();
+          if (state.settings.notifEnabled) {
+            await scheduleRoutineNotifications();
+          } else {
+            renderNotifUI();
+            showToast(`Reminder timing saved (${state.settings.notifLeadMins === 0 ? 'at start' : state.settings.notifLeadMins + 'm before'})`);
+          }
+        });
+        document.getElementById('notifAllowBtn').addEventListener('click', () => {
+          requestNotifPermission();
+        });
+        document.getElementById('notifTestBtn').addEventListener('click', () => {
+          sendTestNotification();
+        });
+        document.getElementById('notifSyncBtn').addEventListener('click', () => {
+          scheduleRoutineNotifications();
         });
         ['closeSettingsBtn', 'doneSettingsBtn'].forEach(id => {
           document.getElementById(id).addEventListener('click', () => settingsModal.classList.add('hidden'));
@@ -4529,7 +5400,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
       setFormMode('time');
       updateDurationPreview();
       bindEvents();
-      switchTab('track');
+      switchTab('track', true);
       renderAll();
 
       // Safe PWA Service Worker registration
