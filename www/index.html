@@ -278,7 +278,7 @@
         </button>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button id="loadSampleWeekBtn" class="text-[11px] font-medium px-3 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 transition flex items-center gap-1.5">
           <i data-lucide="flask-conical" class="w-3.5 h-3.5"></i>
           Try Demo Data
@@ -300,6 +300,7 @@
         Back to Today
       </button>
     </div>
+
 
     <!-- ==================== VIEW 1: TRACK (TODAY) ==================== -->
     <section id="view-track" class="space-y-5">
@@ -1536,6 +1537,9 @@ Evening | 30m | Language Practice</pre>
                 goals: Array.isArray(parsed.goals) ? parsed.goals : [],
                 logs: parsed.logs || {},
                 dayMeta: parsed.dayMeta || {},
+                daySnapshots: (parsed.daySnapshots && typeof parsed.daySnapshots === 'object') ? parsed.daySnapshots : {},
+                dayLocks: (parsed.dayLocks && typeof parsed.dayLocks === 'object') ? parsed.dayLocks : {},
+                taskLocks: (parsed.taskLocks && typeof parsed.taskLocks === 'object') ? parsed.taskLocks : {},
                 aiConfig: {
                   provider: (parsed.aiConfig && parsed.aiConfig.provider) || 'gemini',
                   apiKey: (parsed.aiConfig && !parsed.aiConfig.sessionOnly) ? (parsed.aiConfig.apiKey || '') : '',
@@ -1570,6 +1574,9 @@ Evening | 30m | Language Practice</pre>
           goals: [],
           logs: {},
           dayMeta: {},
+          daySnapshots: {},
+          dayLocks: {},
+          taskLocks: {},
           aiConfig: { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', baseUrl: '', sessionOnly: true, lastAdvice: '', lastAdviceAt: '' },
           dismissedProposals: [],
           undoSnapshot: null,
@@ -1606,6 +1613,129 @@ Evening | 30m | Language Practice</pre>
 
       function isPastDate(dateStr) {
         return Boolean(dateStr) && dateStr < getTodayISO();
+      }
+
+      function isTaskLocked(dateStr, routineId) {
+        return Boolean(
+          dateStr &&
+          routineId &&
+          state.taskLocks &&
+          state.taskLocks[dateStr] &&
+          state.taskLocks[dateStr][routineId] &&
+          state.taskLocks[dateStr][routineId].locked
+        );
+      }
+
+      function getLockedCountForDate(dateStr) {
+        const map = (state.taskLocks && state.taskLocks[dateStr]) || {};
+        return Object.keys(map).filter(id => map[id] && map[id].locked).length;
+      }
+
+      function isDateReadOnly(dateStr) {
+        return isPastDate(dateStr);
+      }
+
+      function getRoutinesForDate(dateStr) {
+        const base = (dateStr && state.daySnapshots && Array.isArray(state.daySnapshots[dateStr]))
+          ? state.daySnapshots[dateStr]
+          : (state.routines || []);
+        const locks = (dateStr && state.taskLocks && state.taskLocks[dateStr]) || null;
+        if (!locks) return base;
+        return base.map(r => {
+          const entry = locks[r.id];
+          if (entry && entry.locked && entry.routineSnapshot) {
+            return entry.routineSnapshot;
+          }
+          return r;
+        });
+      }
+
+      function lockTask(dateStr, routineId) {
+        if (isPastDate(dateStr)) return;
+        const dayRoutines = getRoutinesForDate(dateStr);
+        const r = dayRoutines.find(x => x.id === routineId);
+        if (!r) return;
+        if (!state.taskLocks) state.taskLocks = {};
+        if (!state.taskLocks[dateStr]) state.taskLocks[dateStr] = {};
+        state.taskLocks[dateStr][routineId] = {
+          locked: true,
+          lockedAt: new Date().toISOString(),
+          routineSnapshot: JSON.parse(JSON.stringify(r))
+        };
+        saveState();
+        renderAll();
+        showToast(`Locked "${r.title}" — no more changes for today.`);
+      }
+
+      function unlockTask(dateStr, routineId) {
+        if (isPastDate(dateStr)) return;
+        const dayRoutines = getRoutinesForDate(dateStr);
+        const r = dayRoutines.find(x => x.id === routineId);
+        if (state.taskLocks && state.taskLocks[dateStr] && state.taskLocks[dateStr][routineId]) {
+          delete state.taskLocks[dateStr][routineId];
+        }
+        saveState();
+        renderAll();
+        showToast(`Unlocked "${r ? r.title : 'task'}" — editable again.`);
+      }
+
+      // Freeze today's routine snapshot BEFORE editing master routines or applying AI suggestions
+      // so completed/logged tasks today keep their original duration (e.g. 60m stays 60m today, 70m starts tomorrow).
+      function freezeTodaySnapshotIfNeeded() {
+        const today = getTodayISO();
+        if (!state.daySnapshots) state.daySnapshots = {};
+        if (Array.isArray(state.daySnapshots[today])) return false;
+        const todayLogs = state.logs && state.logs[today];
+        const hasTodayProgress = todayLogs && Object.keys(todayLogs).length > 0;
+        if (hasTodayProgress) {
+          state.daySnapshots[today] = JSON.parse(JSON.stringify(state.routines || []));
+          return true;
+        }
+        return false;
+      }
+
+      function syncWidgetSnapshot() {
+        try {
+          const today = getTodayISO();
+          const dayRoutines = getRoutinesForDate(today);
+          const dayLog = getDayLogs(today);
+          const dayMode = getDayMeta(today).dayMode || 'full';
+          const items = dayRoutines.map(r => {
+            const e = dayLog[r.id];
+            const pct = e ? e.pct : 0;
+            const eff = getEffectiveDuration(r, dayMode);
+            return {
+              id: r.id,
+              title: r.title,
+              slot: r.mode === 'time' ? `${r.start}-${r.end}` : r.zone,
+              duration: eff,
+              pct,
+              locked: isTaskLocked(today, r.id)
+            };
+          });
+          const doneCount = items.filter(i => i.pct >= 80).length;
+          const lockedCount = getLockedCountForDate(today);
+          const overallPct = items.length
+            ? Math.round(items.reduce((s, i) => s + Math.min(100, i.pct), 0) / items.length)
+            : 0;
+          const next = items.find(i => i.pct < 80) || items[0] || null;
+          const payload = {
+            date: today,
+            updatedAt: new Date().toISOString(),
+            locked: items.length > 0 && lockedCount >= items.length,
+            lockedCount,
+            overallPct,
+            doneCount,
+            totalCount: items.length,
+            nextTask: next ? next.title : 'All done!',
+            nextSlot: next ? next.slot : '',
+            items: items.slice(0, 6)
+          };
+          localStorage.setItem('booring_widget_snapshot', JSON.stringify(payload));
+          if (window.BooringWidgetBridge && typeof window.BooringWidgetBridge.update === 'function') {
+            window.BooringWidgetBridge.update(JSON.stringify(payload));
+          }
+        } catch (e) {}
       }
 
       function daysUntilISO(targetIso) {
@@ -1798,6 +1928,31 @@ Evening | 30m | Language Practice</pre>
             return 0;
           }
 
+          // Ensure a High-Importance Android Notification Channel exists so Doze doesn't delay alerts
+          if (typeof capNotif.createChannel === 'function') {
+            try {
+              await capNotif.createChannel({
+                id: 'booring_reminders',
+                name: 'Routine Reminders',
+                description: 'Exact-time alerts for your daily routine blocks',
+                importance: 5,
+                visibility: 1,
+                sound: 'default',
+                vibration: true
+              });
+            } catch (e) {}
+          }
+
+          // Check Exact Alarm permission on Android 12+ (Capacitor 6)
+          if (typeof capNotif.checkExactNotificationSetting === 'function') {
+            try {
+              const exactRes = await capNotif.checkExactNotificationSetting();
+              if (exactRes && exactRes.exact_alarm === 'denied' && typeof capNotif.changeExactNotificationSetting === 'function' && !silent) {
+                showToast('Enable "Alarms & reminders" for exact-time alerts');
+              }
+            } catch (e) {}
+          }
+
           const notifications = timedRoutines.slice(0, 900).map((r, idx) => {
             const totalMins = ((timeToMins(r.start) - leadMins) % 1440 + 1440) % 1440;
             const hour = Math.floor(totalMins / 60);
@@ -1807,6 +1962,7 @@ Evening | 30m | Language Practice</pre>
               id: ROUTINE_ALARM_BASE_ID + idx,
               title: r.title,
               body: `${leadTxt} • ${r.duration || 30}m ${r.category || 'Routine'}`,
+              channelId: 'booring_reminders',
               schedule: {
                 on: { hour, minute },
                 repeats: true,
@@ -1933,6 +2089,9 @@ Evening | 30m | Language Practice</pre>
             goals: state.goals || [],
             logs: state.logs,
             dayMeta: state.dayMeta,
+            daySnapshots: state.daySnapshots || {},
+            dayLocks: state.dayLocks || {},
+            taskLocks: state.taskLocks || {},
             aiConfig: safeAiConfig,
             dismissedProposals: state.dismissedProposals,
             undoSnapshot: state.undoSnapshot,
@@ -2002,7 +2161,7 @@ Evening | 30m | Language Practice</pre>
       }
 
       function setDayMeta(dateStr, patch) {
-        if (isPastDate(dateStr)) {
+        if (isDateReadOnly(dateStr)) {
           showToast('Past dates are read-only');
           return false;
         }
@@ -2017,11 +2176,15 @@ Evening | 30m | Language Practice</pre>
           showToast('Past dates are read-only');
           return false;
         }
+        if (!allowPast && isTaskLocked(dateStr, routineId)) {
+          showToast('This task is locked — unlock it first to edit');
+          return false;
+        }
         if (!state.logs[dateStr]) state.logs[dateStr] = {};
         const prev = state.logs[dateStr][routineId] || { pct: 0, reason: '', energyUsed: '', actualMinutes: 0 };
         const nextActual = Math.max(0, Math.round((prev.actualMinutes || 0) + (addActualMins || 0)));
         state.logs[dateStr][routineId] = {
-          pct: Math.min(100, Math.max(0, Math.round(pct))),
+          pct: Math.min(200, Math.max(0, Math.round(pct))),
           reason: reason !== undefined ? reason : (prev.reason || ''),
           energyUsed: energyUsed !== undefined ? energyUsed : (prev.energyUsed || ''),
           actualMinutes: nextActual,
@@ -2069,6 +2232,7 @@ Evening | 30m | Language Practice</pre>
       }
 
       function getStatusFromPct(pct, hasEntry) {
+        if (pct > 100) return { label: `Bonus ${pct}%`, key: 'done', cls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' };
         if (pct >= 80) return { label: 'Done', key: 'done', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' };
         if (pct > 0) return { label: 'Partial', key: 'partial', cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' };
         if (hasEntry) return { label: 'Skipped', key: 'skipped', cls: 'bg-rose-500/15 text-rose-400 border-rose-500/30' };
@@ -2111,7 +2275,8 @@ Evening | 30m | Language Practice</pre>
         const catPlanned = {};
         const catLogged = {};
 
-        const perRoutine = state.routines.map(r => {
+        const activeDayRoutines = getRoutinesForDate(state.activeDate);
+        const perRoutine = activeDayRoutines.map(r => {
           const samples = [];
           trackedDates.forEach(d => {
             const e = state.logs[d] && state.logs[d][r.id];
@@ -2173,8 +2338,12 @@ Evening | 30m | Language Practice</pre>
         // Overall today stats
         const totalPlanned = perRoutine.reduce((s, x) => s + (x.effectiveDuration || x.routine.duration || 0), 0);
         const totalLogged = perRoutine.reduce((s, x) => s + ((x.effectiveDuration || x.routine.duration) * x.todayPct / 100), 0);
-        const overallPct = state.routines.length
-          ? Math.round(perRoutine.reduce((s, x) => s + x.todayPct, 0) / state.routines.length)
+        const totalOvertimeMins = Math.round(perRoutine.reduce((s, x) => {
+          const effD = x.effectiveDuration || x.routine.duration || 0;
+          return s + (x.todayPct > 100 ? (effD * (x.todayPct - 100) / 100) : 0);
+        }, 0));
+        const overallPct = activeDayRoutines.length
+          ? Math.round(perRoutine.reduce((s, x) => s + Math.min(100, x.todayPct), 0) / activeDayRoutines.length)
           : 0;
         const doneCount = perRoutine.filter(x => x.todayPct >= 80).length;
 
@@ -2185,7 +2354,8 @@ Evening | 30m | Language Practice</pre>
         trendDates.forEach(d => {
           trendLabels.push(d.slice(5)); // MM-DD
           const entry = state.logs[d];
-          const vals = state.routines.map(r => (entry[r.id] ? entry[r.id].pct : 0));
+          const dRoutines = getRoutinesForDate(d);
+          const vals = dRoutines.map(r => (entry[r.id] ? Math.min(100, entry[r.id].pct) : 0));
           const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
           trendValues.push(avg);
         });
@@ -2214,6 +2384,7 @@ Evening | 30m | Language Practice</pre>
           catLogged,
           totalPlanned,
           totalLogged,
+          totalOvertimeMins,
           overallPct,
           doneCount,
           trendLabels,
@@ -2305,11 +2476,12 @@ Evening | 30m | Language Practice</pre>
           const entry = state.logs[iso] || {};
           const keys = Object.keys(entry);
           let avg = 0;
-          if (keys.length > 0 && state.routines.length > 0) {
-            const vals = state.routines.map(r => (entry[r.id] ? entry[r.id].pct : 0));
+          const isoRoutines = getRoutinesForDate(iso);
+          if (keys.length > 0 && isoRoutines.length > 0) {
+            const vals = isoRoutines.map(r => (entry[r.id] ? Math.min(100, entry[r.id].pct) : 0));
             avg = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
           } else if (keys.length > 0) {
-            avg = Math.round(keys.reduce((s, k) => s + (entry[k].pct || 0), 0) / keys.length);
+            avg = Math.round(keys.reduce((s, k) => s + Math.min(100, entry[k].pct || 0), 0) / keys.length);
           }
           const status = avg >= 40 ? 'active' : keys.length > 0 ? 'light' : 'rest';
           if (status === 'active' || status === 'light') activeCount++;
@@ -2330,7 +2502,9 @@ Evening | 30m | Language Practice</pre>
       // Smart Recovery Mode planner for remaining day
       function buildRecoveryPlan(startTimeStr, intensity) {
         const dayLog = getDayLogs(state.activeDate);
-        const incomplete = state.routines.filter(r => {
+        const dayRoutines = getRoutinesForDate(state.activeDate);
+        const incomplete = dayRoutines.filter(r => {
+          if (isTaskLocked(state.activeDate, r.id)) return false;
           const e = dayLog[r.id];
           const pct = e ? e.pct : 0;
           return pct < 80;
@@ -2712,6 +2886,7 @@ Evening | 30m | Language Practice</pre>
         }
 
         pendingAdaptAction = () => {
+          freezeTodaySnapshotIfNeeded();
           saveUndoSnapshot();
           const msgs = [];
           proposalsList.forEach(p => {
@@ -2746,6 +2921,8 @@ Evening | 30m | Language Practice</pre>
             goals: JSON.parse(JSON.stringify(state.goals || [])),
             logs: JSON.parse(JSON.stringify(state.logs || {})),
             dayMeta: JSON.parse(JSON.stringify(state.dayMeta || {})),
+            daySnapshots: JSON.parse(JSON.stringify(state.daySnapshots || {})),
+            taskLocks: JSON.parse(JSON.stringify(state.taskLocks || {})),
             adaptHistory: JSON.parse(JSON.stringify((state.adaptHistory || []).slice(0, 12)))
           }
         };
@@ -2774,6 +2951,8 @@ Evening | 30m | Language Practice</pre>
         if (Array.isArray(snap.data.goals)) state.goals = JSON.parse(JSON.stringify(snap.data.goals));
         state.logs = JSON.parse(JSON.stringify(snap.data.logs || {}));
         state.dayMeta = JSON.parse(JSON.stringify(snap.data.dayMeta || {}));
+        state.daySnapshots = JSON.parse(JSON.stringify(snap.data.daySnapshots || {}));
+        state.taskLocks = JSON.parse(JSON.stringify(snap.data.taskLocks || {}));
         state.adaptHistory = JSON.parse(JSON.stringify(snap.data.adaptHistory || []));
         state.dismissedProposals = [];
         saveState();
@@ -2898,6 +3077,7 @@ Evening | 30m | Language Practice</pre>
         const me = Number(document.getElementById('leMedSlider').value);
         const lo = Number(document.getElementById('leLowSlider').value);
         const skipLow = document.getElementById('leSkipLowToggle').checked;
+        freezeTodaySnapshotIfNeeded();
         saveUndoSnapshot();
         let changes = 0;
         const nextList = [];
@@ -2906,7 +3086,9 @@ Evening | 30m | Language Practice</pre>
           const scale = r.priority === 'High' ? hi : r.priority === 'Medium' ? me : lo;
           if ((skipLow && r.priority === 'Low') || scale === 0) {
             nextList.push(r);
-            setRoutineProgress(state.activeDate, r.id, 0, 'Skipped (Low-Energy)');
+            if (!isTaskLocked(state.activeDate, r.id)) {
+              setRoutineProgress(state.activeDate, r.id, 0, 'Skipped (Low-Energy)');
+            }
             changes++;
             return;
           }
@@ -2969,17 +3151,23 @@ Evening | 30m | Language Practice</pre>
 
       // Render Track View
       function renderTrackView(analytics, proposals) {
-        const readOnly = isPastDate(state.activeDate);
+        const isPast = isPastDate(state.activeDate);
+        const readOnly = isPast;
+
         const lockBanner = document.getElementById('pastDateLockBanner');
         const lockText = document.getElementById('pastDateLockText');
         if (lockBanner) {
-          lockBanner.classList.toggle('hidden', !readOnly);
-          if (readOnly && lockText) {
+          lockBanner.classList.toggle('hidden', !isPast);
+          if (isPast && lockText) {
             lockText.textContent = `Viewing past history (${state.activeDate}) — read-only mode so past records stay accurate.`;
           }
         }
         document.getElementById('kpiOverallPct').textContent = `${analytics.overallPct}%`;
-        document.getElementById('kpiOverallSub').textContent = `${analytics.doneCount} / ${state.routines.length} blocks done`;
+        const totalBlocks = analytics.perRoutine.length;
+        const lockedCount = getLockedCountForDate(state.activeDate);
+        const lockTxt = lockedCount > 0 ? ` • ${lockedCount} locked` : '';
+        const overTxt = analytics.totalOvertimeMins > 0 ? ` • +${formatMinutes(analytics.totalOvertimeMins)} bonus` : '';
+        document.getElementById('kpiOverallSub').textContent = `${analytics.doneCount} / ${totalBlocks} done${lockTxt}${overTxt}`;
 
         const ring = document.getElementById('kpiRing');
         const circ = 113.1;
@@ -2987,7 +3175,7 @@ Evening | 30m | Language Practice</pre>
         ring.setAttribute('stroke', analytics.overallPct >= 80 ? '#34d399' : analytics.overallPct >= 40 ? '#f5a623' : '#fb7185');
 
         document.getElementById('kpiLoggedMins').textContent = formatMinutes(analytics.totalLogged);
-        document.getElementById('kpiPlannedMins').textContent = `of ${formatMinutes(analytics.totalPlanned)} planned`;
+        document.getElementById('kpiPlannedMins').textContent = `of ${formatMinutes(analytics.totalPlanned)} planned${analytics.totalOvertimeMins > 0 ? ' (incl. bonus)' : ''}`;
 
         document.getElementById('kpiBestWindow').textContent = analytics.bestZone || '—';
         document.getElementById('kpiBestWindowSub').textContent = analytics.bestZone
@@ -3168,12 +3356,16 @@ Evening | 30m | Language Practice</pre>
         }
         const recTrackBtn = document.getElementById('openRecoveryTrackBtn');
         if (recTrackBtn) recTrackBtn.disabled = readOnly;
+        const activeFocusDate = timerTargetDate || state.activeDate;
+        const focusTaskLocked = Boolean(timerTargetId && isTaskLocked(activeFocusDate, timerTargetId));
         ['timerToggleBtn', 'timerLogPartialBtn', 'timerCompleteBtn'].forEach(id => {
           const tb = document.getElementById(id);
           if (tb) {
-            tb.disabled = readOnly && !timerRunning;
-            tb.classList.toggle('opacity-40', readOnly && !timerRunning);
-            tb.classList.toggle('cursor-not-allowed', readOnly && !timerRunning);
+            const disable = (readOnly || focusTaskLocked) && !timerRunning;
+            tb.disabled = disable;
+            tb.classList.toggle('opacity-40', disable);
+            tb.classList.toggle('cursor-not-allowed', disable);
+            tb.title = focusTaskLocked ? 'Unlock this task to track timer progress' : '';
           }
         });
 
@@ -3208,17 +3400,21 @@ Evening | 30m | Language Practice</pre>
           const st = getStatusFromPct(x.todayPct, x.hasTodayEntry);
           const color = CATEGORY_COLORS[r.category] || '#f5a623';
           const slotLabel = r.mode === 'time' ? `${r.start} – ${r.end}` : `${r.zone} Block`;
-          const barColor = x.todayPct >= 80 ? '#34d399' : x.todayPct >= 40 ? '#f5a623' : '#fb7185';
+          const taskLocked = isTaskLocked(state.activeDate, r.id);
+          const cardLocked = readOnly || taskLocked;
+          const barColor = x.todayPct > 100 ? '#c084fc' : x.todayPct >= 80 ? '#34d399' : x.todayPct >= 40 ? '#f5a623' : '#fb7185';
+          const overMins = x.todayPct > 100 ? Math.round(x.effectiveDuration * (x.todayPct - 100) / 100) : 0;
           const showReasons = x.hasTodayEntry && x.todayPct < 80;
 
           return `
-            <div class="glass-card rounded-2xl p-4 space-y-3 transition hover:border-amber-500/30" data-routine-id="${escapeHtml(r.id)}">
+            <div class="glass-card rounded-2xl p-4 space-y-3 transition ${taskLocked ? 'border-emerald-500/40 bg-emerald-500/[0.04]' : 'hover:border-amber-500/30'}" data-routine-id="${escapeHtml(r.id)}">
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="space-y-1 min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${color}"></span>
                     <h3 class="text-sm sm:text-base font-bold truncate">${escapeHtml(r.title)}</h3>
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+                    ${taskLocked ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 inline-flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i> Locked</span>` : ''}
                   </div>
                   <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
                     <span class="font-medium text-[var(--text-main)]/80 tabular-nums">${escapeHtml(slotLabel)}</span>
@@ -3234,34 +3430,57 @@ Evening | 30m | Language Practice</pre>
 
                 <div class="text-right shrink-0">
                   <div data-pct-label class="text-xl font-bold tabular-nums" style="color:${barColor}">${x.todayPct}%</div>
-                  <div data-min-label class="text-[10px] text-[var(--text-muted)] tabular-nums">${Math.round(x.effectiveDuration * x.todayPct / 100)} / ${x.effectiveDuration}m${x.actualMinutes > 0 ? ` • <span class="text-sky-400">${x.actualMinutes}m timer</span>` : ''}</div>
+                  <div data-min-label class="text-[10px] text-[var(--text-muted)] tabular-nums">${Math.round(x.effectiveDuration * x.todayPct / 100)} / ${x.effectiveDuration}m${overMins > 0 ? ` <span class="text-purple-400 font-semibold">(+${overMins}m over)</span>` : ''}${x.actualMinutes > 0 ? ` • <span class="text-sky-400">${x.actualMinutes}m timer</span>` : ''}</div>
                 </div>
               </div>
 
               <!-- Progress Slider -->
               <div class="flex items-center gap-3">
-                <input type="range" min="0" max="100" step="5" value="${x.todayPct}"
-                  data-slider-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
-                  class="honey-slider flex-1 ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}" aria-label="Completion percent for ${escapeHtml(r.title)}" />
+                <input type="range" min="0" max="100" step="5" value="${Math.min(100, x.todayPct)}"
+                  data-slider-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
+                  class="honey-slider flex-1 ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}" aria-label="Completion percent for ${escapeHtml(r.title)}" />
               </div>
 
               <!-- Quick % Pills -->
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${[0, 25, 50, 75, 100].map(val => `
-                    <button type="button" data-quick-pct="${val}" data-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
+                    <button type="button" data-quick-pct="${val}" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
                       class="px-2.5 py-1 rounded-lg text-[11px] font-semibold tabular-nums border transition ${
                         x.todayPct === val && (val > 0 || x.hasTodayEntry)
                           ? 'bg-honey-500 text-black border-amber-400'
                           : 'border-[var(--border-subtle)] bg-black/20 hover:bg-white/10 text-[var(--text-muted)]'
-                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}">
+                      } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
                       ${val === 0 ? 'Skip (0%)' : val + '%'}
                     </button>
                   `).join('')}
+                  <button type="button" data-over-mins="15" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
+                    title="Log 15 extra minutes (over-completion)"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold tabular-nums border transition ${
+                      x.todayPct > 100
+                        ? 'bg-purple-500/25 text-purple-300 border-purple-400/60'
+                        : 'border-purple-500/35 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300'
+                    } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
+                    +15m
+                  </button>
                 </div>
-                <button type="button" data-focus-id="${escapeHtml(r.id)}" class="text-[11px] font-medium text-amber-400 hover:underline flex items-center gap-1">
-                  <i data-lucide="timer" class="w-3.5 h-3.5"></i> Focus
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${!readOnly ? (taskLocked ? `
+                    <button type="button" data-unlock-task="${escapeHtml(r.id)}"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 inline-flex items-center gap-1 transition">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Locked
+                    </button>
+                  ` : `
+                    <button type="button" data-lock-task="${escapeHtml(r.id)}"
+                      title="Confirm & lock this task so today's entry cannot change"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-[var(--border-subtle)] hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-300 text-[var(--text-muted)] inline-flex items-center gap-1 transition">
+                      <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock
+                    </button>
+                  `) : ''}
+                  <button type="button" data-focus-id="${escapeHtml(r.id)}" class="text-[11px] font-medium text-amber-400 hover:underline flex items-center gap-1">
+                    <i data-lucide="timer" class="w-3.5 h-3.5"></i> Focus
+                  </button>
+                </div>
               </div>
 
               <!-- Energy Spent Selector -->
@@ -3279,10 +3498,10 @@ Evening | 30m | Language Practice</pre>
                         ? 'bg-amber-500/20 text-amber-300 border-amber-500/45 font-bold'
                         : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45 font-bold';
                   return `
-                    <button type="button" data-energy-used="${en}" data-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
+                    <button type="button" data-energy-used="${en}" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
                       class="px-2 py-0.5 rounded-full text-[10px] border transition ${
                         active ? activeCls : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
-                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}">
+                      } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
                       ${en}
                     </button>
                   `;
@@ -3294,12 +3513,12 @@ Evening | 30m | Language Practice</pre>
                 <div class="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-1.5">
                   <span class="text-[10px] text-[var(--text-muted)] mr-1">Reason?</span>
                   ${SKIP_REASONS.map(rs => `
-                    <button type="button" data-reason="${escapeHtml(rs)}" data-id="${escapeHtml(r.id)}" ${readOnly ? 'disabled' : ''}
+                    <button type="button" data-reason="${escapeHtml(rs)}" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
                       class="px-2 py-0.5 rounded-full text-[10px] border transition ${
                         x.lastReason === rs
                           ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-semibold'
                           : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
-                      } ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}">
+                      } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
                       ${escapeHtml(rs)}
                     </button>
                   `).join('')}
@@ -3925,11 +4144,12 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         const analytics = computeAnalytics();
         const meta = getDayMeta(dateStr);
         const dayLog = getDayLogs(dateStr);
+        const dayRoutines = getRoutinesForDate(dateStr);
         const lines = [
           `# Booring Daily Routine Report — ${dateStr}`,
           '',
           `- **Day Mode:** ${(meta.dayMode || 'full').toUpperCase()}`,
-          `- **Overall Completion:** ${analytics.overallPct}% (${analytics.doneCount}/${state.routines.length} blocks done)`,
+          `- **Overall Completion:** ${analytics.overallPct}% (${analytics.doneCount}/${dayRoutines.length} blocks done)`,
           `- **Time Logged:** ${formatMinutes(analytics.totalLogged)} / ${formatMinutes(analytics.totalPlanned)} planned`,
           `- **Today's Mood:** ${meta.mood ? (MOOD_LABELS[meta.mood] || meta.mood) : 'Not logged'}`,
           `- **Daily Energy Level:** ${meta.energy ? meta.energy + ' / 5' : 'Not logged'}`,
@@ -3942,15 +4162,18 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           '| --- | --- | --- | --- | --- | --- |'
         ].filter(x => x !== null);
 
-        state.routines.forEach(r => {
+        dayRoutines.forEach(r => {
           const entry = dayLog[r.id];
           const pct = entry ? entry.pct : 0;
           const en = entry && entry.energyUsed ? entry.energyUsed : '—';
           const reason = entry && entry.reason ? entry.reason : '—';
+          const lockedTag = isTaskLocked(dateStr, r.id) ? ' 🔒' : '';
           const slot = r.mode === 'time' ? `${r.start}–${r.end}` : `${r.zone} block`;
           const effD = getEffectiveDuration(r, meta.dayMode || 'full');
+          const overM = pct > 100 ? Math.round(effD * (pct - 100) / 100) : 0;
           const durLabel = effD !== r.duration ? `${effD}m (Full ${r.duration}m)` : `${r.duration}m`;
-          lines.push(`| ${r.title} | ${slot} | ${durLabel} | ${pct}% | ${en} | ${reason} |`);
+          const pctLabel = overM > 0 ? `${pct}% (+${overM}m)` : `${pct}%`;
+          lines.push(`| ${r.title}${lockedTag} | ${slot} | ${durLabel} | ${pctLabel} | ${en} | ${reason} |`);
         });
 
         const props = generateProposals(analytics);
@@ -4160,6 +4383,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
         refreshIcons(document.getElementById(`view-${tab}`));
         scheduleNotifSyncIfChanged();
+        syncWidgetSnapshot();
       }
 
       // Timer helpers
@@ -4183,8 +4407,12 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           return;
         }
         if (!timerTargetDate) timerTargetDate = state.activeDate;
+        if (isTaskLocked(timerTargetDate, timerTargetId)) {
+          showToast('This task is locked — unlock it first');
+          return;
+        }
         if (timerSecondsLeft <= 0) {
-          const rt = state.routines.find(r => r.id === timerTargetId);
+          const rt = getRoutinesForDate(timerTargetDate).find(r => r.id === timerTargetId);
           const eff = rt ? getEffectiveDuration(rt, getDayMeta(timerTargetDate).dayMode || 'full') : 25;
           timerSecondsLeft = eff * 60;
         }
@@ -4391,6 +4619,8 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           showToast('Back to Today (editable)');
         });
 
+
+
         // Goals Form & Actions
         document.getElementById('cancelGoalEditBtn').addEventListener('click', resetGoalForm);
         document.getElementById('goalForm').addEventListener('submit', e => {
@@ -4531,14 +4761,19 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('timerCompleteBtn').addEventListener('click', () => {
           if (!timerTargetId) return;
           const targetDate = timerTargetDate || state.activeDate;
+          if (isPastDate(targetDate) || isTaskLocked(targetDate, timerTargetId)) {
+            showToast(isTaskLocked(targetDate, timerTargetId) ? 'This task is locked — unlock it first' : 'Past dates are read-only');
+            return;
+          }
           const loggedMins = Math.round(timerElapsedSession / 60);
+          const ok = setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins);
+          if (ok === false) return;
           timerElapsedSession = 0;
           clearInterval(timerInterval);
           timerRunning = false;
           timerTargetDate = null;
           timerSecondsLeft = 0;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
-          setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins);
           renderAll();
           showToast(loggedMins > 0 ? `Completed 100% (+${loggedMins}m logged)!` : 'Marked active block 100% done!');
         });
@@ -4568,12 +4803,16 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         trackList.addEventListener('input', e => {
           const id = e.target.dataset.sliderId;
           if (!id) return;
+          if (isTaskLocked(state.activeDate, id)) {
+            showToast('This task is locked — unlock it first');
+            return;
+          }
           const val = Number(e.target.value);
           setRoutineProgress(state.activeDate, id, val, undefined, undefined, 0, true);
           // lightweight live update on card text without losing focus
           const card = e.target.closest('[data-routine-id]');
           if (card) {
-            const r = state.routines.find(x => x.id === id);
+            const r = getRoutinesForDate(state.activeDate).find(x => x.id === id);
             const pctEl = card.querySelector('[data-pct-label]');
             const minEl = card.querySelector('[data-min-label]');
             if (pctEl) {
@@ -4596,6 +4835,53 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         trackList.addEventListener('click', e => {
           const goBuild = e.target.closest('[data-action="go-build"]');
           if (goBuild) { switchTab('build'); return; }
+
+          const lockBtn = e.target.closest('[data-lock-task]');
+          if (lockBtn) {
+            const id = lockBtn.dataset.lockTask;
+            const r = getRoutinesForDate(state.activeDate).find(x => x.id === id);
+            const entry = getDayLogs(state.activeDate)[id];
+            const pctTxt = entry ? `${entry.pct}%` : '0%';
+            openConfirm(
+              'Confirm & Lock This Task?',
+              `Lock "${r ? r.title : 'this task'}" at ${pctTxt} for ${state.activeDate}? After locking, no changes can be made to this task today — future edits & AI suggestions will apply from tomorrow.`,
+              'Confirm & Lock',
+              () => lockTask(state.activeDate, id)
+            );
+            return;
+          }
+
+          const unlockBtn = e.target.closest('[data-unlock-task]');
+          if (unlockBtn) {
+            const id = unlockBtn.dataset.unlockTask;
+            const r = getRoutinesForDate(state.activeDate).find(x => x.id === id);
+            openConfirm(
+              'Unlock This Task?',
+              `Unlock "${r ? r.title : 'this task'}" so you can edit today's progress again?`,
+              'Unlock',
+              () => unlockTask(state.activeDate, id)
+            );
+            return;
+          }
+
+          const overBtn = e.target.closest('[data-over-mins]');
+          if (overBtn) {
+            const extraMins = Number(overBtn.dataset.overMins) || 15;
+            const id = overBtn.dataset.id;
+            const dayRoutines = getRoutinesForDate(state.activeDate);
+            const r = dayRoutines.find(x => x.id === id);
+            if (!r) return;
+            const effD = Math.max(5, getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full'));
+            const cur = getDayLogs(state.activeDate)[id] || { pct: 0, reason: '' };
+            const basePct = Math.max(100, cur.pct || 0);
+            const addedPct = Math.round((extraMins / effD) * 100);
+            const nextPct = Math.min(200, basePct + Math.max(5, addedPct));
+            setRoutineProgress(state.activeDate, id, nextPct, '');
+            renderAll();
+            const totalOverMins = Math.round(effD * (nextPct - 100) / 100);
+            showToast(`Bonus logged: ${nextPct}% (+${totalOverMins}m extra)!`);
+            return;
+          }
 
           const pctBtn = e.target.closest('[data-quick-pct]');
           if (pctBtn) {
@@ -4631,7 +4917,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
           const focusBtn = e.target.closest('[data-focus-id]');
           if (focusBtn) {
-            const r = state.routines.find(x => x.id === focusBtn.dataset.focusId);
+            const r = getRoutinesForDate(state.activeDate).find(x => x.id === focusBtn.dataset.focusId);
             if (!r) return;
             const effDur = getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full');
             clearInterval(timerInterval);
@@ -4693,11 +4979,12 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             notes
           };
 
+          const frozeToday = freezeTodaySnapshotIfNeeded();
           if (editId) {
             const idx = state.routines.findIndex(x => x.id === editId);
             if (idx !== -1) {
               state.routines[idx] = item;
-              showToast(`Updated "${title}"`);
+              showToast(frozeToday ? `Updated "${title}" (from tomorrow — today kept frozen)` : `Updated "${title}"`);
             } else {
               item.id = uid();
               state.routines.push(item);
@@ -4705,7 +4992,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             }
           } else {
             state.routines.push(item);
-            showToast(`Added "${title}"`);
+            showToast(frozeToday ? `Added "${title}" (from tomorrow — today kept frozen)` : `Added "${title}"`);
           }
 
           saveState();
@@ -4739,7 +5026,8 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           if (delBtn) {
             const id = delBtn.dataset.delete;
             const r = state.routines.find(x => x.id === id);
-            openConfirm('Delete Routine Block?', `Remove "${r ? r.title : 'this item'}" from your routine?`, 'Delete', () => {
+            openConfirm('Delete Routine Block?', `Remove "${r ? r.title : 'this item'}" from your future routine?`, 'Delete', () => {
+              freezeTodaySnapshotIfNeeded();
               state.routines = state.routines.filter(x => x.id !== id);
               if (document.getElementById('editItemId').value === id) resetForm();
               if (timerTargetId === id) {
@@ -4760,6 +5048,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('clearRoutineBtn').addEventListener('click', () => {
           if (!state.routines.length) return;
           openConfirm('Clear All Routine Blocks?', 'A safety snapshot of your current routine & logs will be saved first so you can restore anytime from Settings → Snapshots.', 'Snapshot & Clear All', () => {
+            freezeTodaySnapshotIfNeeded();
             autoSnapshotIfEnabled('Before Clear All');
             state.undoSnapshot = JSON.parse(JSON.stringify(state.routines));
             state.routines = [];
@@ -4869,6 +5158,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           });
 
           if (document.getElementById('bulkReplaceToggle').checked) {
+            freezeTodaySnapshotIfNeeded();
             saveUndoSnapshot();
             state.routines = imported;
           } else {
@@ -4896,6 +5186,9 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             goals: state.goals || [],
             logs: state.logs,
             dayMeta: state.dayMeta,
+            daySnapshots: state.daySnapshots || {},
+            dayLocks: state.dayLocks || {},
+            taskLocks: state.taskLocks || {},
             adaptHistory: state.adaptHistory,
             settings: state.settings,
             snapshots: state.snapshots
@@ -4940,6 +5233,9 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               if (Array.isArray(data.goals)) state.goals = data.goals;
               state.logs = data.logs || {};
               if (data.dayMeta && typeof data.dayMeta === 'object') state.dayMeta = data.dayMeta;
+              if (data.daySnapshots && typeof data.daySnapshots === 'object') state.daySnapshots = data.daySnapshots;
+              if (data.dayLocks && typeof data.dayLocks === 'object') state.dayLocks = data.dayLocks;
+              if (data.taskLocks && typeof data.taskLocks === 'object') state.taskLocks = data.taskLocks;
               if (Array.isArray(data.snapshots)) state.snapshots = data.snapshots;
               if (data.settings && typeof data.settings === 'object') {
                 state.settings = { ...state.settings, ...data.settings };
@@ -5009,9 +5305,13 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('timerLogPartialBtn').addEventListener('click', () => {
           if (!timerTargetId) { showToast('Select a routine block first'); return; }
           if (timerElapsedSession <= 0) { showToast('Start the timer first to log elapsed time'); return; }
-          const r = state.routines.find(x => x.id === timerTargetId);
-          if (!r) return;
           const targetDate = timerTargetDate || state.activeDate;
+          if (isPastDate(targetDate) || isTaskLocked(targetDate, timerTargetId)) {
+            showToast(isTaskLocked(targetDate, timerTargetId) ? 'This task is locked — unlock it first' : 'Past dates are read-only');
+            return;
+          }
+          const r = getRoutinesForDate(targetDate).find(x => x.id === timerTargetId);
+          if (!r) return;
           const elapsedMins = Math.max(1, Math.round(timerElapsedSession / 60));
           const cur = getDayLogs(targetDate)[timerTargetId] || { pct: 0, reason: '', actualMinutes: 0 };
           const totalActual = (cur.actualMinutes || 0) + elapsedMins;
@@ -5032,7 +5332,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           timerRunning = false;
           timerElapsedSession = 0;
           timerTargetDate = null;
-          const r = state.routines.find(x => x.id === timerTargetId);
+          const r = getRoutinesForDate(state.activeDate).find(x => x.id === timerTargetId);
           const effDur = r ? getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full') : 25;
           timerSecondsLeft = effDur * 60;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
@@ -5251,6 +5551,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             showToast('Nothing to reschedule right now');
             return;
           }
+          freezeTodaySnapshotIfNeeded();
           saveUndoSnapshot();
           const mapById = {};
           currentRecoveryPlan.kept.forEach(k => { mapById[k.id] = k; });
@@ -5402,6 +5703,36 @@ ${JSON.stringify(summaryObj, null, 2)}`;
       bindEvents();
       switchTab('track', true);
       renderAll();
+
+      // Web PWA foreground exact-minute reminder checker (fallback when running in browser)
+      const _webFiredKeys = new Set();
+      setInterval(() => {
+        if (getCapLocalNotif()) return;
+        if (!state.settings || !state.settings.notifEnabled) return;
+        if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        const now = new Date();
+        const today = getTodayISO();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const leadMins = Number(state.settings.notifLeadMins) || 0;
+        const dayRoutines = getRoutinesForDate(today);
+        dayRoutines.forEach(r => {
+          if (r.mode !== 'time' || !r.start) return;
+          const fireMins = ((timeToMins(r.start) - leadMins) % 1440 + 1440) % 1440;
+          if (fireMins === nowMins) {
+            const key = `${today}_${r.id}_${fireMins}`;
+            if (_webFiredKeys.has(key)) return;
+            _webFiredKeys.add(key);
+            try {
+              const leadTxt = leadMins > 0 ? `Starts in ${leadMins}m (${r.start})` : `Time to start (${r.start}–${r.end || ''})`;
+              new Notification(r.title, {
+                body: `${leadTxt} • ${r.duration || 30}m`,
+                icon: 'icon.svg',
+                tag: key
+              });
+            } catch (e) {}
+          }
+        });
+      }, 30000);
 
       // Safe PWA Service Worker registration
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
