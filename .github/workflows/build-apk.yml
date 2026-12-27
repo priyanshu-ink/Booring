@@ -1,3 +1,4 @@
+
 name: Build Booring Android APK
 
 on:
@@ -5,93 +6,129 @@ on:
     branches: ["main"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
+
     steps:
+      # 1. Checkout
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      # 2. Node.js
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
+      # 3. Java
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - name: Install SVG converter (librsvg2-bin)
-        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+      # 4. SVG converter
+      - name: Install SVG Converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
 
-      - name: Install npm dependencies
+      # 5. Install dependencies
+      - name: Install npm Dependencies
         run: npm install
 
-      - name: Add Android platform (Capacitor 6)
+      # 6. Capacitor Android
+      - name: Setup Capacitor Android
         run: |
           if [ ! -d "android" ]; then
             npx cap add android
           fi
+
           npx cap sync android
 
-      - name: Add Notification Permissions to AndroidManifest
+      # 7. Android permissions
+      - name: Configure Android Permissions
         run: |
-          python3 - << 'PY'
+          python3 - <<'PY'
           from pathlib import Path
+
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text(encoding="utf-8")
-          perms = [
-              'android.permission.POST_NOTIFICATIONS',
-              'android.permission.SCHEDULE_EXACT_ALARM',
-              'android.permission.USE_EXACT_ALARM',
-              'android.permission.WAKE_LOCK',
-              'android.permission.RECEIVE_BOOT_COMPLETED',
-              'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
-              'android.permission.VIBRATE',
+
+          permissions = [
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.VIBRATE",
+              "android.permission.WAKE_LOCK",
+              "android.permission.RECEIVE_BOOT_COMPLETED",
           ]
+
           inject = ""
-          for perm in perms:
-              if perm not in s:
-                  inject += f'    <uses-permission android:name="{perm}" />\n'
+
+          for permission in permissions:
+              if permission not in s:
+                  inject += f'    <uses-permission android:name="{permission}" />\n'
+
           if inject:
+              if "<application" not in s:
+                  raise SystemExit("AndroidManifest.xml: application tag missing")
+
               s = s.replace("<application", inject + "    <application", 1)
               p.write_text(s, encoding="utf-8")
-              print("Injected permissions!")
-          else:
-              print("All permissions already present!")
+
+          print("Android permissions configured.")
           PY
 
-              - name: Add Android Home Screen Widget & JS Bridge
+      # 8. Android Home Screen Widget + JS Bridge
+      - name: Add Booring Home Screen Widget
         run: |
-          python3 - << 'PY'
+          python3 - <<'PY'
           import re
           from pathlib import Path
 
-          # 1. Detect exact app package from build.gradle
+          # Detect package
           gradle = Path("android/app/build.gradle").read_text(encoding="utf-8")
-          m = re.search(r'namespace\s+"([^"]+)"', gradle) or re.search(r'applicationId\s+"([^"]+)"', gradle)
-          pkg = m.group(1)
+
+          match = (
+              re.search(r'namespace\s*=\s*"([^"]+)"', gradle)
+              or re.search(r'namespace\s+"([^"]+)"', gradle)
+              or re.search(r'applicationId\s*=\s*"([^"]+)"', gradle)
+              or re.search(r'applicationId\s+"([^"]+)"', gradle)
+          )
+
+          if not match:
+              raise SystemExit("Cannot detect Android package name.")
+
+          pkg = match.group(1)
+
           pkg_dir = Path("android/app/src/main/java") / Path(*pkg.split("."))
           pkg_dir.mkdir(parents=True, exist_ok=True)
+
           print("Widget package:", pkg)
 
-          # 2. Create dark rounded widget background
-          drawable_dir = Path("android/app/src/main/res/drawable")
-          drawable_dir.mkdir(parents=True, exist_ok=True)
-          (drawable_dir / "booring_widget_bg.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="#14141B" />
-              <corners android:radius="20dp" />
-              <stroke android:width="1dp" android:color="#33FFFFFF" />
+          # Widget background
+          drawable = Path("android/app/src/main/res/drawable")
+          drawable.mkdir(parents=True, exist_ok=True)
+
+          (drawable / "booring_widget_bg.xml").write_text(
+          """<?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#14141B"/>
+              <corners android:radius="20dp"/>
+              <stroke android:width="1dp" android:color="#33FFFFFF"/>
           </shape>
           """, encoding="utf-8")
 
-          # 3. Create widget layout
-          layout_dir = Path("android/app/src/main/res/layout")
-          layout_dir.mkdir(parents=True, exist_ok=True)
-          (layout_dir / "booring_widget.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+          # Widget layout
+          layout = Path("android/app/src/main/res/layout")
+          layout.mkdir(parents=True, exist_ok=True)
+
+          (layout / "booring_widget.xml").write_text(
+          """<?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/widget_root"
               android:layout_width="match_parent"
@@ -114,7 +151,7 @@ jobs:
                       android:text="BOORING"
                       android:textColor="#F5A623"
                       android:textSize="11sp"
-                      android:textStyle="bold" />
+                      android:textStyle="bold"/>
 
                   <TextView
                       android:id="@+id/widget_pct"
@@ -123,7 +160,7 @@ jobs:
                       android:text="0%"
                       android:textColor="#F4F4F6"
                       android:textSize="18sp"
-                      android:textStyle="bold" />
+                      android:textStyle="bold"/>
               </LinearLayout>
 
               <ProgressBar
@@ -135,7 +172,7 @@ jobs:
                   android:max="100"
                   android:progress="0"
                   android:progressTint="#F5A623"
-                  android:progressBackgroundTint="#33FFFFFF" />
+                  android:progressBackgroundTint="#33FFFFFF"/>
 
               <TextView
                   android:id="@+id/widget_stats"
@@ -146,7 +183,7 @@ jobs:
                   android:textColor="#9898A6"
                   android:textSize="11sp"
                   android:singleLine="true"
-                  android:ellipsize="end" />
+                  android:ellipsize="end"/>
 
               <TextView
                   android:id="@+id/widget_next"
@@ -158,14 +195,17 @@ jobs:
                   android:textSize="12sp"
                   android:textStyle="bold"
                   android:singleLine="true"
-                  android:ellipsize="end" />
+                  android:ellipsize="end"/>
+
           </LinearLayout>
           """, encoding="utf-8")
 
-          # 4. Create widget provider info XML
+          # Widget provider configuration
           xml_dir = Path("android/app/src/main/res/xml")
           xml_dir.mkdir(parents=True, exist_ok=True)
-          (xml_dir / "booring_widget_info.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+
+          (xml_dir / "booring_widget_info.xml").write_text(
+          """<?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="180dp"
               android:minHeight="100dp"
@@ -174,11 +214,12 @@ jobs:
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/booring_widget"
               android:resizeMode="horizontal|vertical"
-              android:widgetCategory="home_screen" />
+              android:widgetCategory="home_screen"/>
           """, encoding="utf-8")
 
-          # 5. Create BooringWidgetProvider.java
-          (pkg_dir / "BooringWidgetProvider.java").write_text(f"""package {pkg};
+          # Widget provider Java
+          (pkg_dir / "BooringWidgetProvider.java").write_text(f"""
+          package {pkg};
 
           import android.app.PendingIntent;
           import android.appwidget.AppWidgetManager;
@@ -191,178 +232,466 @@ jobs:
           import org.json.JSONObject;
 
           public class BooringWidgetProvider extends AppWidgetProvider {{
+
               public static final String PREFS_NAME = "BooringWidgetPrefs";
               public static final String KEY_DATA = "snapshot_json";
 
               @Override
-              public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {{
-                  for (int appWidgetId : appWidgetIds) {{
-                      updateSingleWidget(context, appWidgetManager, appWidgetId);
-                  }}
-              }}
+              public void onUpdate(Context context,
+                  AppWidgetManager manager, int[] ids) {{
 
-              public static void updateAllWidgets(Context context) {{
-                  AppWidgetManager manager = AppWidgetManager.getInstance(context);
-                  ComponentName name = new ComponentName(context, BooringWidgetProvider.class);
-                  int[] ids = manager.getAppWidgetIds(name);
                   for (int id : ids) {{
                       updateSingleWidget(context, manager, id);
                   }}
               }}
 
-              private static void updateSingleWidget(Context context, AppWidgetManager manager, int widgetId) {{
-                  RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.booring_widget);
+              public static void updateAllWidgets(Context context) {{
+
+                  AppWidgetManager manager =
+                      AppWidgetManager.getInstance(context);
+
+                  ComponentName name = new ComponentName(
+                      context, BooringWidgetProvider.class
+                  );
+
+                  int[] ids = manager.getAppWidgetIds(name);
+
+                  for (int id : ids) {{
+                      updateSingleWidget(context, manager, id);
+                  }}
+              }}
+
+              private static void updateSingleWidget(
+                  Context context,
+                  AppWidgetManager manager,
+                  int widgetId
+              ) {{
+
+                  RemoteViews views = new RemoteViews(
+                      context.getPackageName(),
+                      R.layout.booring_widget
+                  );
+
                   try {{
-                      SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+
+                      SharedPreferences prefs =
+                          context.getSharedPreferences(
+                              PREFS_NAME, Context.MODE_PRIVATE
+                          );
+
                       String raw = prefs.getString(KEY_DATA, "");
+
                       if (raw != null && !raw.isEmpty()) {{
+
                           JSONObject obj = new JSONObject(raw);
+
                           int pct = obj.optInt("overallPct", 0);
                           int done = obj.optInt("doneCount", 0);
                           int total = obj.optInt("totalCount", 0);
                           int locked = obj.optInt("lockedCount", 0);
-                          String nextTask = obj.optString("nextTask", "All done!");
-                          String nextSlot = obj.optString("nextSlot", "");
 
-                          views.setTextViewText(R.id.widget_pct, pct + "%");
-                          views.setProgressBar(R.id.widget_progress, 100, Math.min(100, Math.max(0, pct)), false);
-                          String stats = done + " / " + total + " done" + (locked > 0 ? " • " + locked + " locked" : "");
-                          views.setTextViewText(R.id.widget_stats, stats);
-                          String nextTxt = "Next: " + nextTask + (!nextSlot.isEmpty() ? " (" + nextSlot + ")" : "");
-                          views.setTextViewText(R.id.widget_next, nextTxt);
+                          String nextTask =
+                              obj.optString("nextTask", "All done!");
+
+                          String nextSlot =
+                              obj.optString("nextSlot", "");
+
+                          pct = Math.max(0, Math.min(100, pct));
+
+                          views.setTextViewText(
+                              R.id.widget_pct, pct + "%"
+                          );
+
+                          views.setProgressBar(
+                              R.id.widget_progress, 100, pct, false
+                          );
+
+                          String stats = done + " / " + total + " done";
+
+                          if (locked > 0) {{
+                              stats += " • " + locked + " locked";
+                          }}
+
+                          views.setTextViewText(
+                              R.id.widget_stats, stats
+                          );
+
+                          String nextTxt = "Next: " + nextTask;
+
+                          if (!nextSlot.isEmpty()) {{
+                              nextTxt += " (" + nextSlot + ")";
+                          }}
+
+                          views.setTextViewText(
+                              R.id.widget_next, nextTxt
+                          );
                       }}
-                  }} catch (Exception ignored) {{}}
+
+                  }} catch (Exception e) {{
+                      android.util.Log.e(
+                          "BooringWidget",
+                          "Widget update failed", e
+                      );
+                  }}
 
                   Intent launch = new Intent(context, MainActivity.class);
+
                   PendingIntent pendingIntent = PendingIntent.getActivity(
-                      context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                      context,
+                      0,
+                      launch,
+                      PendingIntent.FLAG_UPDATE_CURRENT |
+                      PendingIntent.FLAG_IMMUTABLE
                   );
-                  views.setOnClickPendingIntent(R.id.widget_root, pendingIntent);
+
+                  views.setOnClickPendingIntent(
+                      R.id.widget_root, pendingIntent
+                  );
+
                   manager.updateAppWidget(widgetId, views);
               }}
           }}
           """, encoding="utf-8")
 
-          # 6. Create MainActivity.java with BooringWidgetBridge JS interface
-          (pkg_dir / "MainActivity.java").write_text(f"""package {pkg};
+          # MainActivity + JavaScript bridge
+          (pkg_dir / "MainActivity.java").write_text(f"""
+          package {pkg};
 
+          import android.os.Bundle;
           import android.content.Context;
           import android.content.SharedPreferences;
           import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {{
+
               private boolean widgetBridgeAttached = false;
 
               @Override
               public void onStart() {{
                   super.onStart();
-                  if (!widgetBridgeAttached && this.bridge != null && this.bridge.getWebView() != null) {{
-                      this.bridge.getWebView().addJavascriptInterface(new WidgetBridge(this), "BooringWidgetBridge");
+
+                  if (!widgetBridgeAttached &&
+                      this.bridge != null &&
+                      this.bridge.getWebView() != null) {{
+
+                      this.bridge.getWebView().addJavascriptInterface(
+                          new WidgetBridge(this),
+                          "BooringWidgetBridge"
+                      );
+
                       widgetBridgeAttached = true;
                   }}
               }}
 
               public static class WidgetBridge {{
+
                   private final Context ctx;
-                  WidgetBridge(Context ctx) {{ this.ctx = ctx.getApplicationContext(); }}
+
+                  WidgetBridge(Context context) {{
+                      this.ctx = context.getApplicationContext();
+                  }}
 
                   @JavascriptInterface
                   public void update(String jsonPayload) {{
-                      SharedPreferences prefs = ctx.getSharedPreferences(
-                          BooringWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE
-                      );
-                      prefs.edit().putString(BooringWidgetProvider.KEY_DATA, jsonPayload).apply();
+
+                      if (jsonPayload == null ||
+                          jsonPayload.length() > 10000) {{
+                          return;
+                      }}
+
+                      try {{
+                          new org.json.JSONObject(jsonPayload);
+                      }} catch (Exception e) {{
+                          return;
+                      }}
+
+                      SharedPreferences prefs =
+                          ctx.getSharedPreferences(
+                              BooringWidgetProvider.PREFS_NAME,
+                              Context.MODE_PRIVATE
+                          );
+
+                      prefs.edit()
+                          .putString(
+                              BooringWidgetProvider.KEY_DATA,
+                              jsonPayload
+                          )
+                          .apply();
+
                       BooringWidgetProvider.updateAllWidgets(ctx);
                   }}
               }}
           }}
           """, encoding="utf-8")
 
-          # 7. Register widget receiver inside AndroidManifest.xml
-          manifest_path = Path("android/app/src/main/AndroidManifest.xml")
+          # Register widget receiver
+          manifest_path = Path(
+              "android/app/src/main/AndroidManifest.xml"
+          )
+
           manifest = manifest_path.read_text(encoding="utf-8")
+
           if "BooringWidgetProvider" not in manifest:
-              receiver = """        <receiver
+
+              receiver = """
+              <receiver
                   android:name=".BooringWidgetProvider"
                   android:exported="true">
+
                   <intent-filter>
-                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
                   </intent-filter>
+
                   <meta-data
                       android:name="android.appwidget.provider"
-                      android:resource="@xml/booring_widget_info" />
+                      android:resource="@xml/booring_widget_info"/>
+
               </receiver>
-          """
-              manifest = manifest.replace("</application>", receiver + "    </application>", 1)
+              """
+
+              if "</application>" not in manifest:
+                  raise SystemExit("Manifest application closing tag missing.")
+
+              manifest = manifest.replace(
+                  "</application>",
+                  receiver + "\n    </application>",
+                  1
+              )
+
               manifest_path.write_text(manifest, encoding="utf-8")
-              print("Registered BooringWidgetProvider receiver!")
+
+          print("Booring widget and JS bridge configured successfully.")
           PY
 
-
-      - name: Generate Android Launcher Icons from icon.svg
+      # 9. Launcher icons
+      - name: Generate Android Launcher Icons
         run: |
           RES="android/app/src/main/res"
-          for pair in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+
+          test -f www/icon.svg || {
+            echo "ERROR: www/icon.svg not found"
+            exit 1
+          }
+
+          # Legacy launcher icons
+          for pair in \
+            "mipmap-mdpi:48" \
+            "mipmap-hdpi:72" \
+            "mipmap-xhdpi:96" \
+            "mipmap-xxhdpi:144" \
+            "mipmap-xxxhdpi:192"
+          do
             dir="${pair%%:*}"
             size="${pair##*:}"
+
             mkdir -p "$RES/$dir"
-            rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher.png"
-            rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_round.png"
-            rsvg-convert -w "$size" -h "$size" www/icon.svg -o "$RES/$dir/ic_launcher_foreground.png"
+
+            rsvg-convert -w "$size" -h "$size" \
+              www/icon.svg -o "$RES/$dir/ic_launcher.png"
+
+            rsvg-convert -w "$size" -h "$size" \
+              www/icon.svg -o "$RES/$dir/ic_launcher_round.png"
           done
 
-      - name: Decode & Verify Signing Keystore
+          # Adaptive icon foreground
+          mkdir -p "$RES/drawable-nodpi"
+
+          rsvg-convert -w 432 -h 432 \
+            www/icon.svg \
+            -o "$RES/drawable-nodpi/ic_launcher_foreground.png"
+
+          # Adaptive icon background
+          cat > "$RES/drawable/ic_launcher_background.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#14141B"/>
+          </shape>
+          EOF
+
+          # Adaptive icon XML
+          mkdir -p "$RES/mipmap-anydpi-v26"
+
+          for name in ic_launcher ic_launcher_round
+          do
+            cat > "$RES/mipmap-anydpi-v26/$name.xml" <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          done
+
+          echo "Launcher icons generated."
+
+      # 10. Decode keystore and detect format
+      - name: Decode and Verify Signing Keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
-          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > android/app/booring.jks
-          keytool -list -keystore android/app/booring.jks -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS"
+          set -e
 
-      - name: Bump Version & Configure Release Signing
+          if [ -z "$KEYSTORE_B64" ] ||
+             [ -z "$KEYSTORE_PASS" ] ||
+             [ -z "$KEY_ALIAS" ]; then
+            echo "Missing required signing secrets."
+            exit 1
+          fi
+
+          printf '%s' "$KEYSTORE_B64" |
+            tr -d '[:space:]' |
+            base64 --decode > android/app/booring.jks
+
+          test -s android/app/booring.jks
+
+          keytool -list \
+            -keystore android/app/booring.jks \
+            -storepass "$KEYSTORE_PASS" \
+            -alias "$KEY_ALIAS"
+
+          KEYSTORE_TYPE=$(
+            keytool -list -v \
+              -keystore android/app/booring.jks \
+              -storepass "$KEYSTORE_PASS" \
+              -alias "$KEY_ALIAS" 2>&1 |
+            sed -n 's/^Keystore type: //p' |
+            head -n 1
+          )
+
+          if [ -z "$KEYSTORE_TYPE" ]; then
+            echo "Could not detect keystore format."
+            exit 1
+          fi
+
+          echo "KEYSTORE_TYPE=$KEYSTORE_TYPE" >> "$GITHUB_ENV"
+
+          echo "Keystore verified. Format: $KEYSTORE_TYPE"
+
+      # 11. Version bump and signing
+      - name: Configure Release Signing and Version
         env:
           RUN_NUM: ${{ github.run_number }}
         run: |
-          python3 - << 'PY'
-          import os, re
+          python3 - <<'PY'
+          import os
+          import re
           from pathlib import Path
+
           p = Path("android/app/build.gradle")
           s = p.read_text(encoding="utf-8")
-          ver_code = int(os.environ["RUN_NUM"])
-          s = re.sub(r'versionCode\s+\d+', f'versionCode {ver_code}', s)
-          s = re.sub(r'versionName\s+"[^"]+"', f'versionName "1.0.{ver_code}"', s)
-          signing_block = """
+
+          version_code = int(os.environ["RUN_NUM"])
+          version_name = f"1.0.{version_code}"
+
+          s, count_code = re.subn(
+              r'\bversionCode\s*(?:=\s*)?\d+',
+              f'versionCode {version_code}',
+              s,
+              count=1
+          )
+
+          s, count_name = re.subn(
+              r'\bversionName\s*(?:=\s*)?"[^"]+"',
+              f'versionName "{version_name}"',
+              s,
+              count=1
+          )
+
+          if count_code != 1 or count_name != 1:
+              raise SystemExit("Could not update Android version.")
+
+          # Add dedicated release signing config
+          if "booringRelease" not in s:
+
+              build_types = re.search(r'\bbuildTypes\s*\{', s)
+
+              if not build_types:
+                  raise SystemExit("buildTypes block not found.")
+
+              signing_block = """
               signingConfigs {
-                  release {
+                  booringRelease {
                       storeFile file("booring.jks")
-                      storeType "PKCS12"
+                      storeType System.getenv("KEYSTORE_TYPE")
                       storePassword System.getenv("KEYSTORE_PASS")
                       keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEYSTORE_PASS")
+                      keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release"""
-          s = re.sub(r'buildTypes\s*\{\s*release\s*\{', signing_block, s, count=1)
+
+              """
+
+              s = (
+                  s[:build_types.start()]
+                  + signing_block
+                  + s[build_types.start():]
+              )
+
+          # Attach signing config to release build
+          build_types = re.search(r'\bbuildTypes\s*\{', s)
+
+          release = re.search(
+              r'\brelease\s*\{',
+              s[build_types.end():]
+          )
+
+          if not release:
+              raise SystemExit("Release build type not found.")
+
+          release_pos = build_types.end() + release.end()
+
+          if not re.search(
+              r'signingConfig\s+signingConfigs\.booringRelease',
+              s[release_pos:release_pos + 300]
+          ):
+              s = (
+                  s[:release_pos]
+                  + '\n            signingConfig signingConfigs.booringRelease\n'
+                  + s[release_pos:]
+              )
+
           p.write_text(s, encoding="utf-8")
+
+          print("Version:", version_name)
+          print("Release signing configured.")
           PY
 
+      # 12. Build signed APK
       - name: Build Signed Release APK
         working-directory: android
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_TYPE: ${{ env.KEYSTORE_TYPE }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
-          ls -la app/build/outputs/apk/release/
 
+          ./gradlew --no-daemon assembleRelease
+
+          echo "APK output:"
+          ls -lh app/build/outputs/apk/release/
+
+      # 13. Verify APK
+      - name: Verify APK Signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+
+          test -s "$APK"
+
+          apksigner verify --verbose "$APK"
+
+          echo "Signed APK verification successful."
+
+      # 14. Upload APK
       - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Booring-Android-Signed-APK
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+          retention-days: 30
