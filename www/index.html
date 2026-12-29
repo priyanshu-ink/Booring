@@ -482,7 +482,32 @@
         </div>
       </div>
 
-      <!-- Filter Pills -->
+      <!-- Quick Inbox (One-Off Tasks & Unexpected Errands) -->
+      <div class="glass-card rounded-2xl p-4 space-y-3 border border-sky-500/20">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="inbox" class="w-4 h-4 text-sky-400"></i>
+            <span>Quick Inbox</span>
+            <span id="inboxCountBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 tabular-nums">0 open</span>
+          </div>
+          <span class="text-[11px] text-[var(--text-muted)]">One-off errands &amp; tasks — keep recurring routines clean.</span>
+        </div>
+        <form id="inboxForm" class="flex flex-wrap sm:flex-nowrap gap-2">
+          <input id="inboxTitleInput" type="text" placeholder="Add a quick task (e.g. Call uncle, Submit form, Buy notebook)..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+          <input id="inboxEstInput" type="number" min="5" max="240" step="5" value="20" title="Estimated minutes" class="w-16 px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none tabular-nums" />
+          <select id="inboxPriorityInput" class="px-2.5 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none">
+            <option value="High">High</option>
+            <option value="Medium" selected>Med</option>
+            <option value="Low">Low</option>
+          </select>
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold shrink-0 flex items-center gap-1 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
+          </button>
+        </form>
+        <div id="inboxList" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Filter Pills + List | Timeline Toggle -->
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <button data-filter="all" class="track-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">All</button>
@@ -491,13 +516,22 @@
           <button data-filter="done" class="track-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Done (80%+)</button>
           <button data-filter="skipped" class="track-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Skipped</button>
         </div>
-        <button id="quickAddFromTrackBtn" class="text-xs font-semibold text-amber-400 hover:underline flex items-center gap-1">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Block
-        </button>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center p-0.5 rounded-xl bg-black/30 border border-[var(--border-subtle)] text-[11px]" id="trackViewModeGroup">
+            <button type="button" data-track-view="list" class="track-view-btn px-2.5 py-1 rounded-lg font-semibold transition">List</button>
+            <button type="button" data-track-view="timeline" class="track-view-btn px-2.5 py-1 rounded-lg font-semibold transition">Timeline</button>
+          </div>
+          <button id="quickAddFromTrackBtn" class="text-xs font-semibold text-amber-400 hover:underline flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Block
+          </button>
+        </div>
       </div>
 
       <!-- Trackable Routine List -->
       <div id="trackList" class="space-y-3"></div>
+
+      <!-- Visual Day Timeline (Planned vs Actual + Open Gaps) -->
+      <div id="trackTimeline" class="hidden space-y-2.5"></div>
     </section>
 
     <!-- ==================== VIEW 2: BUILD (ROUTINE EDITOR) ==================== -->
@@ -603,7 +637,15 @@
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
-          <div class="w-full sm:w-40 shrink-0">
+          <div class="w-full sm:w-44 shrink-0">
+            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Schedule Role</label>
+            <select id="inputScheduleRole" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-sm outline-none focus:border-amber-400/60">
+              <option value="protected">Protected (Preferred Hrs)</option>
+              <option value="flexible" selected>Flexible (Can Move)</option>
+              <option value="recovery">Recovery Window (Buffer)</option>
+            </select>
+          </div>
+          <div class="w-full sm:w-36 shrink-0">
             <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Min / Floor (min)</label>
             <input id="inputMinDuration" type="number" min="5" max="120" step="5" value="15" placeholder="15" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-sm outline-none focus:border-amber-400/60 tabular-nums" />
           </div>
@@ -746,6 +788,20 @@
         </div>
       </div>
 
+      <!-- Analyze Scope Toggle (Day | Week Review) -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center p-1 rounded-xl bg-black/30 border border-[var(--border-subtle)] text-xs gap-1" id="analyzeScopeGroup">
+          <button type="button" data-analyze-scope="day" class="analyze-scope-btn px-3.5 py-1.5 rounded-lg font-semibold transition">Day Snapshot</button>
+          <button type="button" data-analyze-scope="week" class="analyze-scope-btn px-3.5 py-1.5 rounded-lg font-semibold transition">Weekly Review</button>
+        </div>
+        <button id="sendWeekToAiBtn" type="button" class="hidden px-3 py-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 text-xs font-semibold inline-flex items-center gap-1.5 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Send Weekly Review to AI Coach
+        </button>
+      </div>
+
+      <!-- Weekly Review Summary Card (shown in Week mode) -->
+      <div id="weeklyReviewCard" class="hidden glass-card rounded-2xl p-4 sm:p-5 border border-amber-500/25 space-y-4"></div>
+
       <!-- Full Routine Health Score Breakdown Card -->
       <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -789,13 +845,25 @@
         </div>
       </div>
 
-      <div class="glass-card rounded-2xl p-4 sm:p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-bold">Consistency Trend (Logged Days)</h3>
-          <span id="trendDaysLabel" class="text-[11px] text-[var(--text-muted)]">Last 7 logged days</span>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">Consistency Trend (Logged Days)</h3>
+            <span id="trendDaysLabel" class="text-[11px] text-[var(--text-muted)]">Last 7 logged days</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="trendLineChart"></canvas>
+          </div>
         </div>
-        <div class="relative h-64">
-          <canvas id="trendLineChart"></canvas>
+
+        <div class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold">Interruption Mix (Lost min)</h3>
+            <span id="interruptionMixSub" class="text-[11px] text-[var(--text-muted)]">Personal vs External vs Unexpected</span>
+          </div>
+          <div class="relative h-64">
+            <canvas id="interruptionMixChart"></canvas>
+          </div>
         </div>
       </div>
 
@@ -810,11 +878,13 @@
 
         <div class="glass-card rounded-2xl p-4 sm:p-5 lg:col-span-2 overflow-x-auto">
           <h3 class="text-sm font-bold mb-3">Per-Routine Scorecard</h3>
-          <table class="w-full text-left text-xs min-w-[460px]">
+          <table class="w-full text-left text-xs min-w-[580px]">
             <thead class="text-[var(--text-muted)] border-b border-[var(--border-subtle)]">
               <tr>
                 <th class="pb-2 font-medium">Routine</th>
+                <th class="pb-2 font-medium">Role</th>
                 <th class="pb-2 font-medium">Slot</th>
+                <th class="pb-2 font-medium">Avg Shift</th>
                 <th class="pb-2 font-medium text-right">Planned</th>
                 <th class="pb-2 font-medium text-right">Avg %</th>
                 <th class="pb-2 font-medium">Energy</th>
@@ -829,108 +899,143 @@
 
     <!-- ==================== VIEW 4: AI ADAPT (AUTO-CUSTOMIZER) ==================== -->
     <section id="view-adapt" class="hidden space-y-5">
-      <div class="glass-card rounded-2xl p-5 border border-amber-500/25 accent-glow">
+      <!-- Hero Header -->
+      <div class="glass-card rounded-2xl p-4 sm:p-5 border border-amber-500/25 accent-glow">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div class="space-y-1">
             <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400">
-              <i data-lucide="cpu" class="w-3.5 h-3.5"></i> Local Adaptive Engine (100% Offline)
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Life-First Adaptive Coach
             </div>
-            <h2 class="text-xl font-bold">Automatic Routine Customization</h2>
+            <h2 class="text-xl font-bold">Make Your Schedule Fit Real Life</h2>
             <p class="text-xs text-[var(--text-muted)] max-w-2xl">
-              Analyzes your completion %, duration friction, skip reasons, and peak time window to propose smart adjustments — auto-tune your routine in one click.
+              Separates motivation from unpredictable interruptions (Personal vs External vs Unexpected) and tracks off-schedule wins when tasks finish later than planned.
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button id="openRecoveryAdaptBtn" type="button" class="px-3.5 py-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition">
+            <button id="openRecoveryAdaptBtn" type="button" class="px-3 py-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center gap-1.5 transition">
               <i data-lucide="life-buoy" class="w-4 h-4"></i> Smart Recovery
             </button>
-            <button id="autoLightenBtn" class="px-3.5 py-2.5 rounded-xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold flex items-center gap-1.5 transition">
-              <i data-lucide="battery-low" class="w-4 h-4"></i> Low-Energy Mode
+            <button id="autoLightenBtn" class="px-3 py-2 rounded-xl border border-sky-500/35 bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="battery-low" class="w-4 h-4"></i> Low-Energy
             </button>
-            <button id="applyAllAdaptBtn" class="px-4 py-2.5 rounded-xl bg-honey-500 hover:bg-honey-400 text-black text-xs font-bold flex items-center gap-1.5 transition">
-              <i data-lucide="wand-2" class="w-4 h-4"></i> Auto-Apply All
+            <button id="applyAllAdaptBtn" class="px-3.5 py-2 rounded-xl bg-honey-500 hover:bg-honey-400 text-black text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="wand-2" class="w-4 h-4"></i> Apply All Local
             </button>
           </div>
         </div>
       </div>
 
-      <!-- BYOK Real AI Advisor Panel -->
+      <!-- Compact Reality Check Strip (3-Category Interruptions + Timing Shifts) -->
+      <div id="adaptRealityStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+      <!-- AI Coach Workspace (Composer + Structured Output + Collapsible BYOK Settings) -->
       <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4 border border-sky-500/25">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold flex items-center gap-2">
-              <i data-lucide="key-round" class="w-4 h-4 text-sky-400"></i>
-              <span>Real AI Advisor (BYOK — Bring Your Own Key)</span>
-            </h3>
-            <p class="text-[11px] text-[var(--text-muted)]">Use your own Gemini, OpenRouter, Groq, or HTTPS OpenAI-compatible API key for personalized AI coaching and routine tuning. Your key stays strictly in your browser.</p>
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="h-8 w-8 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+              <i data-lucide="bot" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold flex items-center gap-2 flex-wrap">
+                <span>Booring AI Coach</span>
+                <span id="byokStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[var(--border-subtle)] bg-black/25 text-[var(--text-muted)]">Not Configured</span>
+              </h3>
+              <p class="text-[11px] text-[var(--text-muted)] truncate">BYOK coaching with 1-click Preview &amp; Apply suggestions.</p>
+            </div>
           </div>
-          <span id="byokStatusBadge" class="text-[10px] font-semibold px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-black/25 text-[var(--text-muted)]">Not Configured</span>
+          <button type="button" id="toggleByokSettingsBtn" class="px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 text-xs font-semibold flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>API Settings</span>
+          </button>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Provider</label>
-            <select id="byokProvider" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60">
-              <option value="gemini">Google Gemini</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="groq">Groq</option>
-              <option value="custom">Custom OpenAI-Compat (HTTPS)</option>
-            </select>
-          </div>
+        <!-- Collapsible BYOK API Settings Drawer -->
+        <div id="byokSettingsDrawer" class="rounded-xl border border-[var(--border-subtle)] bg-black/25 p-3.5 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Provider</label>
+              <select id="byokProvider" class="w-full px-3 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60">
+                <option value="gemini">Google Gemini</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="custom">Custom OpenAI-Compat (HTTPS)</option>
+              </select>
+            </div>
 
-          <div>
-            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">API Key</label>
-            <div class="relative flex items-center">
-              <input id="byokApiKey" type="password" autocomplete="off" placeholder="Paste API key..." class="w-full pl-3 pr-9 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
-              <button type="button" id="toggleByokKeyVis" class="absolute right-2.5 text-[var(--text-muted)] hover:text-white" title="Show/Hide Key" aria-label="Toggle key visibility">
-                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-              </button>
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">API Key</label>
+              <div class="relative flex items-center">
+                <input id="byokApiKey" type="password" autocomplete="off" placeholder="Paste API key..." class="w-full pl-3 pr-9 py-2 rounded-xl bg-black/30 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+                <button type="button" id="toggleByokKeyVis" class="absolute right-2.5 text-[var(--text-muted)] hover:text-white" title="Show/Hide Key" aria-label="Toggle key visibility">
+                  <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Model Name</label>
+              <input id="byokModel" type="text" placeholder="gemini-2.0-flash" class="w-full px-3 py-2 rounded-xl bg-black/30 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+            </div>
+
+            <div id="byokCustomUrlWrap" class="hidden sm:col-span-2 lg:col-span-3">
+              <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Base URL (HTTPS)</label>
+              <input id="byokBaseUrl" type="url" placeholder="https://your-endpoint.example/v1/chat/completions" class="w-full px-3 py-2 rounded-xl bg-black/30 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+            </div>
+
+            <div class="flex items-end gap-2" id="byokActionsWrap">
+              <button type="button" id="saveByokBtn" class="flex-1 px-3 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 text-xs font-semibold transition">Save Key</button>
+              <button type="button" id="clearByokKeyBtn" class="px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold transition" title="Clear API key from memory and storage">Clear</button>
             </div>
           </div>
 
-          <div>
-            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Model Name</label>
-            <input id="byokModel" type="text" placeholder="gemini-2.0-flash" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-[var(--text-main)]">
+              <input id="byokSessionOnly" type="checkbox" class="accent-sky-400 rounded" checked />
+              <span>Session-only key <span class="text-[var(--text-muted)]">(recommended — clears when tab closes)</span></span>
+            </label>
+            <span id="byokSecurityNotice" class="text-[11px] text-emerald-400/90 flex items-center gap-1">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Key stays in RAM only (not saved to localStorage).
+            </span>
           </div>
+        </div>
 
-          <div id="byokCustomUrlWrap" class="hidden sm:col-span-2 lg:col-span-3">
-            <label class="block text-[11px] font-medium text-[var(--text-muted)] mb-1">Base URL (HTTPS)</label>
-            <input id="byokBaseUrl" type="url" placeholder="https://your-endpoint.example/v1/chat/completions" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+        <!-- Quick Focus Chips + Context Composer -->
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center gap-1.5" id="aiQuickFocusGroup">
+            <button type="button" data-ai-focus="interruptions" class="ai-focus-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border border-sky-500/35 bg-sky-500/15 text-sky-300 transition">Analyze interruptions</button>
+            <button type="button" data-ai-focus="timing" class="ai-focus-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)] transition">Fix shifted times</button>
+            <button type="button" data-ai-focus="recovery" class="ai-focus-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)] transition">Add recovery buffer</button>
+            <button type="button" data-ai-focus="protect" class="ai-focus-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)] transition">Protect deep work</button>
           </div>
-
-          <div class="flex items-end gap-2" id="byokActionsWrap">
-            <button type="button" id="saveByokBtn" class="px-3.5 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 text-xs font-semibold transition shrink-0">Save Key</button>
-            <button type="button" id="clearByokKeyBtn" class="px-3 py-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-xs font-semibold transition shrink-0" title="Clear API key from memory and storage">Clear Key</button>
-            <button type="button" id="runByokAiBtn" class="flex-1 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ask AI
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="byokContextNote" type="text" placeholder="Optional context: e.g. guests came over for 2h, finished 10am task at 7pm..." class="flex-1 px-3 py-2.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+            <button type="button" id="runByokAiBtn" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold flex items-center justify-center gap-1.5 transition shrink-0">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ask AI Coach
             </button>
           </div>
         </div>
 
-        <!-- API Key Security Controls -->
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-[11px]">
-          <label class="inline-flex items-center gap-2 cursor-pointer text-[var(--text-main)]">
-            <input id="byokSessionOnly" type="checkbox" class="accent-sky-400 rounded" checked />
-            <span>Session-only key <span class="text-[var(--text-muted)]">(recommended — clears when tab closes)</span></span>
-          </label>
-          <span id="byokSecurityNotice" class="text-[11px] text-emerald-400/90 flex items-center gap-1">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Key stays in RAM only (not saved to localStorage).
-          </span>
-        </div>
-
         <div id="byokErrorBox" class="hidden rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-300"></div>
 
-        <div id="byokResponseWrap" class="hidden rounded-xl border border-[var(--border-subtle)] bg-black/30 p-3.5 space-y-2">
+        <!-- Structured AI Coach Output -->
+        <div id="byokResponseWrap" class="hidden space-y-3 pt-1">
           <div class="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
             <span class="font-semibold text-sky-400 flex items-center gap-1.5">
-              <i data-lucide="bot" class="w-3.5 h-3.5"></i> AI Routine Coaching &amp; Custom Plan
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Coach Insight &amp; Action Plan
             </span>
             <div class="flex items-center gap-2">
               <span id="byokResponseTime" class="tabular-nums"></span>
               <button type="button" id="copyByokBtn" class="px-2 py-0.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-[10px] font-semibold">Copy</button>
             </div>
           </div>
-          <div id="byokResponseText" class="text-xs leading-relaxed whitespace-pre-wrap text-[var(--text-main)]"></div>
+          <div id="byokStructuredCards" class="space-y-2.5"></div>
+          <div id="byokAiActionsWrap" class="hidden space-y-2 pt-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> AI Suggested Routine Changes
+            </div>
+            <div id="byokAiActionsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          </div>
+          <div id="byokResponseText" class="hidden rounded-xl border border-[var(--border-subtle)] bg-black/30 p-3.5 text-xs leading-relaxed text-[var(--text-main)] space-y-1.5"></div>
         </div>
       </div>
 
@@ -1088,7 +1193,7 @@ Evening | 30m | Language Practice</pre>
         </button>
       </div>
       <p class="text-xs text-[var(--text-muted)]">
-        Upload or paste past log data — CSV format: <code>date,routine,pct,energy,reason</code> or a full Booring JSON backup.
+        Upload or paste past log data — CSV format: <code>date,routine,pct,energy,reason</code> (optional: <code>,interruptionCategory,interruptedMinutes,actualStart,actualEnd</code>) or a full Booring JSON backup.
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <label class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold flex items-center gap-1.5 cursor-pointer transition">
@@ -1355,7 +1460,208 @@ Evening | 30m | Language Practice</pre>
       'use strict';
 
       const STORAGE_KEY = 'kram_routine_ai_v1';
-      const SKIP_REASONS = ['Low energy', 'Time ran short', 'Distracted', 'Unexpected work', 'Too long', 'Wrong timing'];
+      const INTERRUPTION_CATEGORIES = {
+        personal: {
+          label: 'Personal',
+          hint: 'Chose to do something else',
+          color: '#f5a623',
+          cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
+          reasons: ['Distracted', 'Low energy', 'Chose rest / break', 'Procrastinated', 'Too long']
+        },
+        external: {
+          label: 'External',
+          hint: 'Family, visitors, urgent work',
+          color: '#38bdf8',
+          cls: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+          reasons: ['Family responsibility', 'Visitors / guests', 'Urgent work', 'Errands / chores', 'Phone call']
+        },
+        unexpected: {
+          label: 'Unexpected',
+          hint: 'Unplanned events outside control',
+          color: '#a78bfa',
+          cls: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
+          reasons: ['Power / net outage', 'Health / sudden fatigue', 'Travel / traffic delay', 'Schedule clash', 'Time ran short']
+        }
+      };
+      const SKIP_REASONS = [
+        ...INTERRUPTION_CATEGORIES.external.reasons,
+        ...INTERRUPTION_CATEGORIES.personal.reasons,
+        ...INTERRUPTION_CATEGORIES.unexpected.reasons
+      ];
+      const LEGACY_REASON_CATEGORY = {
+        'Low energy': 'personal',
+        'Distracted': 'personal',
+        'Too long': 'personal',
+        'Chose rest / break': 'personal',
+        'Procrastinated': 'personal',
+        'Unexpected work': 'external',
+        'Family responsibility': 'external',
+        'Visitors / guests': 'external',
+        'Urgent work': 'external',
+        'Errands / chores': 'external',
+        'Phone call': 'external',
+        'Time ran short': 'unexpected',
+        'Wrong timing': 'unexpected',
+        'Power / net outage': 'unexpected',
+        'Health / sudden fatigue': 'unexpected',
+        'Travel / traffic delay': 'unexpected',
+        'Schedule clash': 'unexpected'
+      };
+      const SCHEDULE_ROLES = {
+        protected: { label: 'Protected', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', desc: 'Preferred hours' },
+        flexible: { label: 'Flexible', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/30', desc: 'Can shift slot' },
+        recovery: { label: 'Recovery', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30', desc: 'Buffer window' }
+      };
+
+      function getScheduleRole(r) {
+        if (r && r.scheduleRole && SCHEDULE_ROLES[r.scheduleRole]) return r.scheduleRole;
+        if (r && r.category === 'Rest / Break') return 'recovery';
+        if (r && r.mode === 'time' && r.priority === 'High') return 'protected';
+        return 'flexible';
+      }
+
+      function getInterruptionCategoryForReason(reason, explicitCat) {
+        if (explicitCat && INTERRUPTION_CATEGORIES[explicitCat]) return explicitCat;
+        if (!reason) return '';
+        if (LEGACY_REASON_CATEGORY[reason]) return LEGACY_REASON_CATEGORY[reason];
+        const low = String(reason).toLowerCase();
+        if (low.includes('family') || low.includes('guest') || low.includes('visitor') || low.includes('urgent') || low.includes('work') || low.includes('chore')) return 'external';
+        if (low.includes('outage') || low.includes('power') || low.includes('traffic') || low.includes('unexpected') || low.includes('short') || low.includes('clash') || low.includes('wrong timing')) return 'unexpected';
+        if (low.includes('distract') || low.includes('energy') || low.includes('lazy') || low.includes('mood') || low.includes('procrast') || low.includes('long')) return 'personal';
+        return '';
+      }
+
+      function getCurrentTimeHHMM() {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function calcShiftMinutes(plannedStart, actualStart) {
+        if (!plannedStart || !actualStart || !plannedStart.includes(':') || !actualStart.includes(':')) return null;
+        let diff = timeToMins(actualStart) - timeToMins(plannedStart);
+        if (diff > 720) diff -= 1440;
+        if (diff < -720) diff += 1440;
+        return diff;
+      }
+
+      function formatShiftLabel(diffMins) {
+        if (diffMins === null || diffMins === undefined || isNaN(diffMins)) return '';
+        const abs = Math.abs(Math.round(diffMins));
+        if (abs <= 15) return 'On time';
+        const h = Math.floor(abs / 60);
+        const m = abs % 60;
+        const txt = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+        return diffMins > 0 ? `+${txt} later` : `${txt} earlier`;
+      }
+
+      function renderSafeMarkdown(text) {
+        const escaped = escapeHtml(text || '');
+        const lines = escaped.split(/\r?\n/);
+        const html = [];
+        let inList = false;
+        lines.forEach(raw => {
+          const line = raw.trim();
+          if (!line) {
+            if (inList) { html.push('</ul>'); inList = false; }
+            return;
+          }
+          const formatted = line
+            .replace(/\*\*([^*]+)\*\*/g, '<strong class="text-[var(--text-main)]">$1</strong>')
+            .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-white/10 text-amber-300 text-[11px]">$1</code>');
+          if (/^[-•*]\s+/.test(line)) {
+            if (!inList) { html.push('<ul class="list-disc pl-4 space-y-1">'); inList = true; }
+            html.push(`<li>${formatted.replace(/^[-•*]\s+/, '')}</li>`);
+          } else if (/^#{1,3}\s+/.test(line)) {
+            if (inList) { html.push('</ul>'); inList = false; }
+            html.push(`<div class="font-bold text-sky-300 pt-1">${formatted.replace(/^#{1,3}\s+/, '')}</div>`);
+          } else {
+            if (inList) { html.push('</ul>'); inList = false; }
+            html.push(`<p>${formatted}</p>`);
+          }
+        });
+        if (inList) html.push('</ul>');
+        return html.join('');
+      }
+
+      function parseStructuredAiReply(raw) {
+        if (!raw) return null;
+        let cleaned = String(raw).trim();
+        const fence = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+        if (fence) cleaned = fence[1].trim();
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace === -1 || lastBrace <= firstBrace) return null;
+        try {
+          const obj = JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+          if (obj && (obj.diagnosis || obj.coachingNote || Array.isArray(obj.actions))) return obj;
+        } catch (e) {}
+        return null;
+      }
+
+      function convertAiActionToProposal(act, idx) {
+        if (!act || typeof act !== 'object') return null;
+        const allowed = ['resize', 'reschedule', 'to_block', 'split', 'insert_break', 'add_recovery', 'set_role'];
+        const type = String(act.type || '').trim();
+        if (!allowed.includes(type)) return null;
+        const r = state.routines.find(x => x.id === act.routineId)
+          || (act.routineTitle ? state.routines.find(x => x.title.toLowerCase() === String(act.routineTitle).toLowerCase()) : null);
+        if (!r && type !== 'add_recovery') return null;
+
+        const payload = {};
+        if (type === 'resize') {
+          const nd = Math.min(360, Math.max(5, Math.round(Number(act.newDuration) || 30)));
+          payload.newDuration = nd;
+        } else if (type === 'reschedule') {
+          payload.zone = ['Morning', 'Afternoon', 'Evening', 'Night'].includes(act.zone) ? act.zone : (r.zone || 'Morning');
+          if (/^\d{1,2}:\d{2}$/.test(String(act.start || ''))) {
+            const parts = String(act.start).split(':');
+            payload.start = `${String(parts[0]).padStart(2, '0')}:${parts[1]}`;
+            payload.zone = getZoneForTime(payload.start);
+          } else {
+            payload.start = r.start || '09:00';
+          }
+        } else if (type === 'to_block') {
+          payload.zone = ['Morning', 'Afternoon', 'Evening', 'Night'].includes(act.zone) ? act.zone : (r.zone || 'Evening');
+        } else if (type === 'split') {
+          const fh = Math.max(10, Math.round(((r.duration || 60) / 2 - 5) / 5) * 5);
+          payload.firstHalf = fh;
+          payload.secondHalf = Math.max(15, Math.round(((r.duration || 60) - fh - 10) / 5) * 5);
+        } else if (type === 'insert_break') {
+          payload.afterId = r.id;
+          payload.start = r.end || '12:00';
+        } else if (type === 'add_recovery') {
+          const dur = Math.min(90, Math.max(10, Math.round(Number(act.duration) || 25)));
+          const rawSt = /^\d{1,2}:\d{2}$/.test(String(act.start || ''))
+            ? String(act.start).split(':').map((p, i) => i === 0 ? p.padStart(2, '0') : p).join(':')
+            : (r && r.end ? r.end : '17:00');
+          const st = findNextFreeSlot(rawSt, dur, state.routines);
+          payload.title = String(act.title || 'Recovery Window').slice(0, 48);
+          payload.duration = dur;
+          payload.start = st;
+          payload.zone = getZoneForTime(st);
+          payload.afterId = r ? r.id : '';
+        } else if (type === 'set_role') {
+          const role = ['protected', 'flexible', 'recovery'].includes(act.scheduleRole) ? act.scheduleRole : 'flexible';
+          payload.scheduleRole = role;
+        }
+
+        return {
+          id: `ai_${type}_${r ? r.id : 'global'}_${idx}`,
+          type,
+          routineId: r ? r.id : '',
+          badge: String(act.badge || 'AI Coach').slice(0, 18),
+          badgeCls: type === 'add_recovery'
+            ? 'bg-purple-500/15 text-purple-300 border-purple-500/35'
+            : type === 'set_role'
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35'
+              : 'bg-sky-500/15 text-sky-300 border-sky-500/35',
+          title: String(act.title || `${type} ${r ? r.title : 'buffer'}`).slice(0, 80),
+          reason: String(act.reason || 'Tailored from your interruption & timing pattern.').slice(0, 220),
+          before: String(act.before || (r ? `${r.mode === 'time' ? r.start + '–' + r.end : r.zone} (${r.duration}m)` : 'No buffer')).slice(0, 60),
+          after: String(act.after || (type === 'add_recovery' ? `${payload.duration}m Recovery at ${payload.start}` : type === 'set_role' ? `Role: ${SCHEDULE_ROLES[payload.scheduleRole].label}` : 'Updated schedule')).slice(0, 60),
+          payload
+        };
+      }
       const ENERGY_USED_OPTIONS = ['Low', 'Med', 'High', 'Drain'];
       const MOOD_LABELS = {
         great: '😄 Great',
@@ -1440,6 +1746,7 @@ Evening | 30m | Language Practice</pre>
             duration: 30,
             priority: 'High',
             energy: 'Normal',
+            scheduleRole: 'protected',
             minDuration: 10, notes: 'Water + light stretching before screen time'
           },
           {
@@ -1453,6 +1760,7 @@ Evening | 30m | Language Practice</pre>
             duration: 120,
             priority: 'High',
             energy: 'Peak',
+            scheduleRole: 'protected',
             minDuration: 25, notes: 'Tackle highest-impact task first'
           },
           {
@@ -1466,6 +1774,7 @@ Evening | 30m | Language Practice</pre>
             duration: 60,
             priority: 'High',
             energy: 'Normal',
+            scheduleRole: 'protected',
             minDuration: 20, notes: 'Examples + active recall notes'
           },
           {
@@ -1479,6 +1788,7 @@ Evening | 30m | Language Practice</pre>
             duration: 45,
             priority: 'Medium',
             energy: 'Low',
+            scheduleRole: 'recovery',
             minDuration: 15, notes: 'Walk 10 min after eating'
           },
           {
@@ -1492,6 +1802,7 @@ Evening | 30m | Language Practice</pre>
             duration: 45,
             priority: 'Medium',
             energy: 'Normal',
+            scheduleRole: 'flexible',
             minDuration: 15, notes: 'Flexible evening block'
           },
           {
@@ -1505,6 +1816,7 @@ Evening | 30m | Language Practice</pre>
             duration: 45,
             priority: 'Medium',
             energy: 'Normal',
+            scheduleRole: 'flexible',
             minDuration: 15, notes: 'Stay consistent even on busy days'
           },
           {
@@ -1518,6 +1830,7 @@ Evening | 30m | Language Practice</pre>
             duration: 45,
             priority: 'Low',
             energy: 'Low',
+            scheduleRole: 'flexible',
             minDuration: 10, notes: 'Review today % and wind down'
           }
         ];
@@ -1535,6 +1848,7 @@ Evening | 30m | Language Practice</pre>
                 activeDate: getTodayISO(),
                 routines: parsed.routines,
                 goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+                inboxTasks: Array.isArray(parsed.inboxTasks) ? parsed.inboxTasks : [],
                 logs: parsed.logs || {},
                 dayMeta: parsed.dayMeta || {},
                 daySnapshots: (parsed.daySnapshots && typeof parsed.daySnapshots === 'object') ? parsed.daySnapshots : {},
@@ -1547,7 +1861,13 @@ Evening | 30m | Language Practice</pre>
                   baseUrl: (parsed.aiConfig && parsed.aiConfig.baseUrl) || '',
                   sessionOnly: parsed.aiConfig && parsed.aiConfig.sessionOnly !== undefined ? !!parsed.aiConfig.sessionOnly : true,
                   lastAdvice: (parsed.aiConfig && parsed.aiConfig.lastAdvice) || '',
-                  lastAdviceAt: (parsed.aiConfig && parsed.aiConfig.lastAdviceAt) || ''
+                  lastAdviceAt: (parsed.aiConfig && parsed.aiConfig.lastAdviceAt) || '',
+                  lastStructured: (parsed.aiConfig && parsed.aiConfig.lastStructured) || null,
+                  quickFocus: (parsed.aiConfig && parsed.aiConfig.quickFocus) || 'interruptions',
+                  contextNote: (parsed.aiConfig && parsed.aiConfig.contextNote) || '',
+                  settingsOpen: !(parsed.aiConfig && parsed.aiConfig.apiKey),
+                  appliedAiActions: Array.isArray(parsed.aiConfig && parsed.aiConfig.appliedAiActions) ? parsed.aiConfig.appliedAiActions : [],
+                  dismissedAiActions: Array.isArray(parsed.aiConfig && parsed.aiConfig.dismissedAiActions) ? parsed.aiConfig.dismissedAiActions : []
                 },
                 dismissedProposals: parsed.dismissedProposals || [],
                 undoSnapshot: parsed.undoSnapshot || null,
@@ -1572,12 +1892,13 @@ Evening | 30m | Language Practice</pre>
           activeDate: getTodayISO(),
           routines: defaultRoutine(),
           goals: [],
+          inboxTasks: [],
           logs: {},
           dayMeta: {},
           daySnapshots: {},
           dayLocks: {},
           taskLocks: {},
-          aiConfig: { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', baseUrl: '', sessionOnly: true, lastAdvice: '', lastAdviceAt: '' },
+          aiConfig: { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', baseUrl: '', sessionOnly: true, lastAdvice: '', lastAdviceAt: '', lastStructured: null, quickFocus: 'interruptions', contextNote: '', settingsOpen: true, appliedAiActions: [], dismissedAiActions: [] },
           dismissedProposals: [],
           undoSnapshot: null,
           adaptHistory: [],
@@ -1601,8 +1922,11 @@ Evening | 30m | Language Practice</pre>
       let barChart = null;
       let doughnutChart = null;
       let lineChart = null;
+      let interruptionChart = null;
       let dirtyTabs = { track: true, build: true, goals: true, analyze: true, adapt: true };
       let goalFilter = 'all';
+      let trackViewMode = 'list';
+      let analyzeScope = 'day';
 
       const GOAL_HORIZONS = {
         short: { label: 'Short-Term', cls: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
@@ -1710,6 +2034,9 @@ Evening | 30m | Language Practice</pre>
               slot: r.mode === 'time' ? `${r.start}-${r.end}` : r.zone,
               duration: eff,
               pct,
+              scheduleRole: getScheduleRole(r),
+              actualStart: (e && e.actualStart) || '',
+              actualEnd: (e && e.actualEnd) || '',
               locked: isTaskLocked(today, r.id)
             };
           });
@@ -2087,6 +2414,7 @@ Evening | 30m | Language Practice</pre>
             theme: state.theme,
             routines: state.routines,
             goals: state.goals || [],
+            inboxTasks: state.inboxTasks || [],
             logs: state.logs,
             dayMeta: state.dayMeta,
             daySnapshots: state.daySnapshots || {},
@@ -2171,7 +2499,7 @@ Evening | 30m | Language Practice</pre>
         return true;
       }
 
-      function setRoutineProgress(dateStr, routineId, pct, reason, energyUsed, addActualMins, deferSave, allowPast) {
+      function setRoutineProgress(dateStr, routineId, pct, reason, energyUsed, addActualMins, deferSave, allowPast, extraPatch) {
         if (!allowPast && isPastDate(dateStr)) {
           showToast('Past dates are read-only');
           return false;
@@ -2181,13 +2509,32 @@ Evening | 30m | Language Practice</pre>
           return false;
         }
         if (!state.logs[dateStr]) state.logs[dateStr] = {};
-        const prev = state.logs[dateStr][routineId] || { pct: 0, reason: '', energyUsed: '', actualMinutes: 0 };
+        const prev = state.logs[dateStr][routineId] || {
+          pct: 0, reason: '', energyUsed: '', actualMinutes: 0,
+          interruptionCategory: '', interruptedMinutes: 0, actualStart: '', actualEnd: ''
+        };
+        const patch = extraPatch && typeof extraPatch === 'object' ? extraPatch : {};
+        const nextPct = Math.min(200, Math.max(0, Math.round(pct)));
+        const nextReason = reason !== undefined ? reason : (prev.reason || '');
+        const nextCat = patch.interruptionCategory !== undefined
+          ? patch.interruptionCategory
+          : (nextPct >= 100 && !nextReason ? '' : getInterruptionCategoryForReason(nextReason, prev.interruptionCategory || ''));
+        const nextIntMins = patch.interruptedMinutes !== undefined
+          ? Math.max(0, Math.round(Number(patch.interruptedMinutes) || 0))
+          : (nextPct >= 100 ? 0 : (prev.interruptedMinutes || 0));
         const nextActual = Math.max(0, Math.round((prev.actualMinutes || 0) + (addActualMins || 0)));
+        const nextStart = patch.actualStart !== undefined ? patch.actualStart : (prev.actualStart || '');
+        const nextEnd = patch.actualEnd !== undefined ? patch.actualEnd : (prev.actualEnd || '');
+
         state.logs[dateStr][routineId] = {
-          pct: Math.min(200, Math.max(0, Math.round(pct))),
-          reason: reason !== undefined ? reason : (prev.reason || ''),
+          pct: nextPct,
+          reason: nextReason,
           energyUsed: energyUsed !== undefined ? energyUsed : (prev.energyUsed || ''),
           actualMinutes: nextActual,
+          interruptionCategory: nextCat,
+          interruptedMinutes: nextIntMins,
+          actualStart: nextStart,
+          actualEnd: nextEnd,
           updatedAt: Date.now()
         };
         if (deferSave) saveStateDebounced();
@@ -2231,6 +2578,32 @@ Evening | 30m | Language Practice</pre>
         return conflicts;
       }
 
+      function findNextFreeSlot(preferredStartStr, durationMins, routinesList) {
+        const list = (routinesList || state.routines || []).filter(x => x.mode === 'time' && x.start && x.end);
+        const dur = Math.max(10, Math.min(90, Math.round(Number(durationMins) || 25)));
+        const busy = list.map(x => {
+          const s = timeToMins(x.start);
+          let e = timeToMins(x.end);
+          if (e <= s) e += 1440;
+          return [s, e];
+        }).sort((a, b) => a[0] - b[0]);
+
+        let cand = timeToMins(preferredStartStr || '17:00');
+        for (let step = 0; step < 96; step++) {
+          const cStart = cand % 1440;
+          const cEnd = cStart + dur;
+          const collides = busy.some(([bs, be]) => {
+            if (be > 1440) {
+              return (cStart < 1440 && cEnd > bs) || (cStart < be - 1440 && cEnd > 0);
+            }
+            return cStart < be && cEnd > bs;
+          });
+          if (!collides) return minsToTime(cStart);
+          cand += 15;
+        }
+        return minsToTime(timeToMins(preferredStartStr || '17:00'));
+      }
+
       function getStatusFromPct(pct, hasEntry) {
         if (pct > 100) return { label: `Bonus ${pct}%`, key: 'done', cls: 'bg-purple-500/20 text-purple-300 border-purple-500/40' };
         if (pct >= 80) return { label: 'Done', key: 'done', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' };
@@ -2272,21 +2645,59 @@ Evening | 30m | Language Practice</pre>
         const activeDayMode = getDayMeta(state.activeDate).dayMode || 'full';
         const zoneStats = { Morning: [], Afternoon: [], Evening: [], Night: [] };
         const reasonCounts = {};
+        const interruptionSummary = {
+          personalMins: 0, externalMins: 0, unexpectedMins: 0,
+          personalCount: 0, externalCount: 0, unexpectedCount: 0,
+          totalInterruptedMins: 0, dominantCategory: ''
+        };
+        let shiftedCompletedCount = 0;
+        const allShiftAbs = [];
         const catPlanned = {};
         const catLogged = {};
 
         const activeDayRoutines = getRoutinesForDate(state.activeDate);
         const perRoutine = activeDayRoutines.map(r => {
           const samples = [];
+          const rReasonCounts = {};
+          const rInt = { personal: 0, external: 0, unexpected: 0, personalMins: 0, externalMins: 0, unexpectedMins: 0 };
+          const rShiftSamples = [];
+          const rActualStartMins = [];
+          const role = getScheduleRole(r);
+
           trackedDates.forEach(d => {
             const e = state.logs[d] && state.logs[d][r.id];
             if (e !== undefined) {
               samples.push(e.pct);
               if (e.reason) {
                 reasonCounts[e.reason] = (reasonCounts[e.reason] || 0) + 1;
+                rReasonCounts[e.reason] = (rReasonCounts[e.reason] || 0) + 1;
+              }
+              const cat = getInterruptionCategoryForReason(e.reason, e.interruptionCategory);
+              if (e.pct < 100 && cat) {
+                const dEff = getEffectiveDuration(r, getDayMeta(d).dayMode || 'full');
+                const missedM = e.interruptedMinutes > 0
+                  ? e.interruptedMinutes
+                  : Math.max(0, Math.round(dEff * (100 - Math.min(100, e.pct)) / 100));
+                rInt[cat] += 1;
+                rInt[`${cat}Mins`] += missedM;
+                interruptionSummary[`${cat}Count`] += 1;
+                interruptionSummary[`${cat}Mins`] += missedM;
+                interruptionSummary.totalInterruptedMins += missedM;
+              }
+              if (r.mode === 'time') {
+                const sh = (r.start && e.actualStart)
+                  ? calcShiftMinutes(r.start, e.actualStart)
+                  : (r.end && e.actualEnd ? calcShiftMinutes(r.end, e.actualEnd) : null);
+                if (sh !== null) {
+                  rShiftSamples.push(sh);
+                  if (e.actualStart) rActualStartMins.push(timeToMins(e.actualStart));
+                  allShiftAbs.push(Math.abs(sh));
+                  if (Math.abs(sh) >= 45 && e.pct >= 80) shiftedCompletedCount++;
+                }
               }
             }
           });
+
           const activeEntry = activeDayLog[r.id];
           const todayPct = activeEntry ? activeEntry.pct : 0;
           const avgPct = samples.length
@@ -2294,7 +2705,7 @@ Evening | 30m | Language Practice</pre>
             : todayPct;
 
           const zone = r.zone || (r.mode === 'time' ? getZoneForTime(r.start) : 'Morning');
-          if (samples.length > 0 && zoneStats[zone]) {
+          if (samples.length > 0 && zoneStats[zone] && role !== 'recovery') {
             zoneStats[zone].push(avgPct);
           }
 
@@ -2302,8 +2713,25 @@ Evening | 30m | Language Practice</pre>
           catPlanned[r.category] = (catPlanned[r.category] || 0) + effDur;
           catLogged[r.category] = (catLogged[r.category] || 0) + (effDur * todayPct / 100);
 
+          const todayCat = activeEntry ? getInterruptionCategoryForReason(activeEntry.reason, activeEntry.interruptionCategory) : '';
+          const todayIntMins = activeEntry
+            ? (activeEntry.interruptedMinutes > 0
+                ? activeEntry.interruptedMinutes
+                : (todayPct < 100 && todayCat ? Math.max(0, Math.round(effDur * (100 - Math.min(100, todayPct)) / 100)) : 0))
+            : 0;
+          const actualStart = activeEntry ? (activeEntry.actualStart || '') : '';
+          const actualEnd = activeEntry ? (activeEntry.actualEnd || '') : '';
+          const todayShiftMins = r.mode === 'time'
+            ? (r.start && actualStart
+                ? calcShiftMinutes(r.start, actualStart)
+                : (r.end && actualEnd ? calcShiftMinutes(r.end, actualEnd) : null))
+            : null;
+          const avgShiftMins = rShiftSamples.length ? Math.round(rShiftSamples.reduce((a, b) => a + b, 0) / rShiftSamples.length) : null;
+          const avgActualStart = rActualStartMins.length ? minsToTime(Math.round(rActualStartMins.reduce((a, b) => a + b, 0) / rActualStartMins.length)) : '';
+
           return {
             routine: r,
+            scheduleRole: role,
             effectiveDuration: effDur,
             minDuration: getMinDuration(r),
             todayPct,
@@ -2312,10 +2740,28 @@ Evening | 30m | Language Practice</pre>
             sampleCount: samples.length,
             zone,
             lastReason: activeEntry ? activeEntry.reason : '',
+            interruptionCategory: todayCat,
+            interruptedMinutes: todayIntMins,
+            interruptionBreakdown: rInt,
+            reasonCounts: rReasonCounts,
             energyUsed: activeEntry ? (activeEntry.energyUsed || '') : '',
-            actualMinutes: activeEntry ? (activeEntry.actualMinutes || 0) : 0
+            actualMinutes: activeEntry ? (activeEntry.actualMinutes || 0) : 0,
+            actualStart,
+            actualEnd,
+            todayShiftMins,
+            avgShiftMins,
+            shiftSampleCount: rShiftSamples.length,
+            avgActualStart
           };
         });
+
+        const catPairs = [
+          ['personal', interruptionSummary.personalMins],
+          ['external', interruptionSummary.externalMins],
+          ['unexpected', interruptionSummary.unexpectedMins]
+        ].sort((a, b) => b[1] - a[1]);
+        if (catPairs[0][1] > 0) interruptionSummary.dominantCategory = catPairs[0][0];
+        const avgShiftAll = allShiftAbs.length ? Math.round(allShiftAbs.reduce((a, b) => a + b, 0) / allShiftAbs.length) : 0;
 
         let bestZone = null;
         let bestZoneAvg = -1;
@@ -2342,10 +2788,12 @@ Evening | 30m | Language Practice</pre>
           const effD = x.effectiveDuration || x.routine.duration || 0;
           return s + (x.todayPct > 100 ? (effD * (x.todayPct - 100) / 100) : 0);
         }, 0));
-        const overallPct = activeDayRoutines.length
-          ? Math.round(perRoutine.reduce((s, x) => s + Math.min(100, x.todayPct), 0) / activeDayRoutines.length)
+        const scoredRoutines = perRoutine.filter(x => x.scheduleRole !== 'recovery');
+        const denomList = scoredRoutines.length ? scoredRoutines : perRoutine;
+        const overallPct = denomList.length
+          ? Math.round(denomList.reduce((s, x) => s + Math.min(100, x.todayPct), 0) / denomList.length)
           : 0;
-        const doneCount = perRoutine.filter(x => x.todayPct >= 80).length;
+        const doneCount = denomList.filter(x => x.todayPct >= 80).length;
 
         // Trend series
         const trendLabels = [];
@@ -2380,6 +2828,9 @@ Evening | 30m | Language Practice</pre>
           worstZone,
           worstZoneAvg,
           reasonCounts,
+          interruptionSummary,
+          shiftedCompletedCount,
+          avgShiftAll,
           catPlanned,
           catLogged,
           totalPlanned,
@@ -2514,9 +2965,15 @@ Evening | 30m | Language Practice</pre>
         const kept = [];
         const skipped = [];
 
-        incomplete.forEach(r => {
-          if (r.category === 'Rest / Break') return;
-          if (intensity === 'essential' && r.priority !== 'High') {
+        // Put Protected blocks first so preferred focus gets scheduled before Flexible blocks
+        const orderedIncomplete = [...incomplete].sort((a, b) => {
+          const ra = getScheduleRole(a) === 'protected' ? 0 : 1;
+          const rb = getScheduleRole(b) === 'protected' ? 0 : 1;
+          return ra - rb;
+        });
+        orderedIncomplete.forEach(r => {
+          if (r.category === 'Rest / Break' || getScheduleRole(r) === 'recovery') return;
+          if (intensity === 'essential' && r.priority !== 'High' && getScheduleRole(r) !== 'protected') {
             skipped.push(r);
             return;
           }
@@ -2633,23 +3090,43 @@ Evening | 30m | Language Practice</pre>
               payload: { firstHalf, secondHalf: Math.max(15, secondHalf) }
             });
           } else if (hasData && item.avgPct >= 20 && item.avgPct < 60 && r.duration >= 30) {
-            // 2. Shrink unrealistic duration
-            const newDur = Math.max(15, Math.round((r.duration * Math.max(0.55, item.avgPct / 100 + 0.1)) / 5) * 5);
-            if (newDur < r.duration) {
+            const extInt = (item.interruptionBreakdown.external || 0) + (item.interruptionBreakdown.unexpected || 0);
+            const persInt = item.interruptionBreakdown.personal || 0;
+            const isProtected = item.scheduleRole === 'protected';
+            // 2. Life-First Rule: NEVER blindly shrink a block due to External/Unexpected interruptions!
+            if (extInt > persInt && extInt >= 1) {
+              const bufDur = Math.min(45, Math.max(15, Math.round(((item.interruptionBreakdown.externalMins + item.interruptionBreakdown.unexpectedMins) / Math.max(1, extInt)) / 5) * 5));
               proposals.push({
-                id: `shrink_${r.id}`,
-                type: 'resize',
+                id: `recovery_for_${r.id}`,
+                type: 'add_recovery',
                 routineId: r.id,
-                badge: `Avg ${item.avgPct}%`,
-                badgeCls: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-                title: `Right-size "${r.title}" Duration`,
-                reason: item.lastReason === 'Time ran short'
-                  ? `You marked "Time ran short" — trimming to ${newDur}m makes it realistic.`
-                  : `Consistent ${item.avgPct}% completion suggests ${r.duration}m is slightly over-scoped. Start smaller to rebuild momentum.`,
-                before: `${r.duration} min`,
-                after: `${newDur} min (-${r.duration - newDur}m)`,
-                payload: { newDuration: newDur }
+                badge: 'Schedule Buffer',
+                badgeCls: 'bg-purple-500/15 text-purple-300 border-purple-500/35',
+                title: `Add ${bufDur}m Recovery Window near "${r.title}"`,
+                reason: `Most drops were External/Unexpected (${extInt}×), not low motivation. Keep "${r.title}" intact and add buffer space for real-life interruptions.`,
+                before: `${r.duration}m with 0m buffer`,
+                after: `+${bufDur}m Recovery at ${findNextFreeSlot(r.end || '17:00', bufDur, state.routines)}`,
+                payload: (() => {
+                  const freeStart = findNextFreeSlot(r.end || '17:00', bufDur, state.routines);
+                  return { afterId: r.id, title: 'Recovery Window (Buffer)', duration: bufDur, start: freeStart, zone: getZoneForTime(freeStart) };
+                })()
               });
+            } else if (!isProtected) {
+              const newDur = Math.max(15, Math.round((r.duration * Math.max(0.55, item.avgPct / 100 + 0.1)) / 5) * 5);
+              if (newDur < r.duration) {
+                proposals.push({
+                  id: `shrink_${r.id}`,
+                  type: 'resize',
+                  routineId: r.id,
+                  badge: `Avg ${item.avgPct}%`,
+                  badgeCls: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+                  title: `Right-size "${r.title}" Duration`,
+                  reason: `Mostly personal/duration friction (${item.avgPct}% avg). Starting smaller rebuilds momentum without guilt.`,
+                  before: `${r.duration} min`,
+                  after: `${newDur} min (-${r.duration - newDur}m)`,
+                  payload: { newDuration: newDur }
+                });
+              }
             }
           }
 
@@ -2696,19 +3173,37 @@ Evening | 30m | Language Practice</pre>
             });
           }
 
-          // 5. Make rigid time-wise skipped block flexible (Block-wise)
-          if (hasData && r.mode === 'time' && item.avgPct < 45 && (item.lastReason === 'Unexpected work' || item.lastReason === 'Wrong timing')) {
+          // 5. Make rigid time-wise block flexible when multi-day External/Unexpected friction hits
+          const totalExtForFlex = (item.interruptionBreakdown.external || 0) + (item.interruptionBreakdown.unexpected || 0);
+          if (hasData && r.mode === 'time' && item.scheduleRole !== 'recovery' && item.avgPct < 55 && (totalExtForFlex >= 1 || item.lastReason === 'Wrong timing')) {
             proposals.push({
               id: `flex_${r.id}`,
               type: 'to_block',
               routineId: r.id,
               badge: 'Flexibility',
-              badgeCls: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+              badgeCls: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
               title: `Convert "${r.title}" to Flexible Block`,
-              reason: `Rigid timing caused friction (${item.lastReason}). Switching to a flexible ${item.zone} block lets you do it anytime in that window.`,
+              reason: `Fixed time clashed with real life (${totalExtForFlex}× external/unexpected). Making it flexible lets you protect the habit without rigid guilt.`,
               before: `Fixed ${r.start}–${r.end}`,
               after: `Flexible ${item.zone} block (${r.duration}m)`,
               payload: { zone: item.zone }
+            });
+          }
+
+          // 5b. Timing Drift rule (e.g., 10:00 AM block repeatedly completed at 7:00 PM)
+          if (r.mode === 'time' && item.shiftSampleCount >= 1 && item.avgShiftMins !== null && Math.abs(item.avgShiftMins) >= 90 && item.avgActualStart) {
+            const actualZone = getZoneForTime(item.avgActualStart);
+            proposals.push({
+              id: `shift_${r.id}`,
+              type: 'reschedule',
+              routineId: r.id,
+              badge: 'Actual Timing',
+              badgeCls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+              title: `Align "${r.title}" to ${item.avgActualStart}`,
+              reason: `You still get this done, just ${formatShiftLabel(item.avgShiftMins)} than planned! Moving the slot to ${item.avgActualStart} matches your real day.`,
+              before: `Planned ${r.start}–${r.end}`,
+              after: `Shift to ${item.avgActualStart} (${actualZone})`,
+              payload: { zone: actualZone, start: item.avgActualStart }
             });
           }
         });
@@ -2735,8 +3230,8 @@ Evening | 30m | Language Practice</pre>
 
       function applyProposalMutation(p) {
         const idx = state.routines.findIndex(r => r.id === p.routineId);
-        if (idx === -1) return false;
-        const r = state.routines[idx];
+        if (idx === -1 && p.type !== 'add_recovery') return false;
+        const r = idx !== -1 ? state.routines[idx] : null;
 
         if (p.type === 'resize') {
           r.duration = p.payload.newDuration;
@@ -2815,10 +3310,41 @@ Evening | 30m | Language Practice</pre>
             duration: 10,
             priority: 'Low',
             energy: 'Low',
+            scheduleRole: 'recovery',
             notes: 'AI-added recovery buffer'
           };
           state.routines.splice(idx + 1, 0, brk);
           return `Added 10m break after "${r.title}"`;
+        }
+
+        if (p.type === 'add_recovery') {
+          const startStr = p.payload.start || '17:00';
+          const dur = Math.min(90, Math.max(10, Number(p.payload.duration) || 25));
+          const zone = p.payload.zone || getZoneForTime(startStr);
+          const recBlock = {
+            id: uid(),
+            title: p.payload.title || 'Recovery Window (Buffer)',
+            category: 'Rest / Break',
+            mode: 'time',
+            start: startStr,
+            end: minsToTime(timeToMins(startStr) + dur),
+            zone,
+            duration: dur,
+            minDuration: 10,
+            priority: 'Low',
+            energy: 'Low',
+            scheduleRole: 'recovery',
+            notes: 'Flexible buffer for unexpected interruptions (excluded from completion penalty)'
+          };
+          if (idx !== -1) state.routines.splice(idx + 1, 0, recBlock);
+          else state.routines.push(recBlock);
+          return `Added ${dur}m Recovery Window at ${startStr}`;
+        }
+
+        if (p.type === 'set_role') {
+          const nextRole = ['protected', 'flexible', 'recovery'].includes(p.payload.scheduleRole) ? p.payload.scheduleRole : 'flexible';
+          r.scheduleRole = nextRole;
+          return `Set "${r.title}" role to ${SCHEDULE_ROLES[nextRole].label}`;
         }
 
         return false;
@@ -2919,6 +3445,7 @@ Evening | 30m | Language Practice</pre>
           data: {
             routines: JSON.parse(JSON.stringify(state.routines)),
             goals: JSON.parse(JSON.stringify(state.goals || [])),
+            inboxTasks: JSON.parse(JSON.stringify(state.inboxTasks || [])),
             logs: JSON.parse(JSON.stringify(state.logs || {})),
             dayMeta: JSON.parse(JSON.stringify(state.dayMeta || {})),
             daySnapshots: JSON.parse(JSON.stringify(state.daySnapshots || {})),
@@ -2949,6 +3476,7 @@ Evening | 30m | Language Practice</pre>
         autoSnapshotIfEnabled('Before Restore');
         state.routines = JSON.parse(JSON.stringify(snap.data.routines || []));
         if (Array.isArray(snap.data.goals)) state.goals = JSON.parse(JSON.stringify(snap.data.goals));
+        if (Array.isArray(snap.data.inboxTasks)) state.inboxTasks = JSON.parse(JSON.stringify(snap.data.inboxTasks));
         state.logs = JSON.parse(JSON.stringify(snap.data.logs || {}));
         state.dayMeta = JSON.parse(JSON.stringify(snap.data.dayMeta || {}));
         state.daySnapshots = JSON.parse(JSON.stringify(snap.data.daySnapshots || {}));
@@ -3147,6 +3675,225 @@ Evening | 30m | Language Practice</pre>
         } else if (tab === 'analyze') {
           renderCharts(computeAnalytics());
         }
+      }
+
+      function computeGoalRollup(g) {
+        if (!g || !g.linkedRoutineId) return null;
+        const r = (state.routines || []).find(x => x.id === g.linkedRoutineId);
+        if (!r) return null;
+        const today = getTodayISO();
+        let activeDays = 0;
+        let totalLoggedMins = 0;
+        let pctSum = 0;
+        let pctCount = 0;
+        for (let i = 6; i >= 0; i--) {
+          const iso = addDaysISO(today, -i);
+          const e = state.logs[iso] && state.logs[iso][r.id];
+          if (e) {
+            pctSum += Math.min(100, e.pct || 0);
+            pctCount++;
+            if ((e.pct || 0) >= 25) activeDays++;
+            const eff = getEffectiveDuration(r, getDayMeta(iso).dayMode || 'full');
+            totalLoggedMins += (eff * Math.min(100, e.pct || 0)) / 100;
+          }
+        }
+        return {
+          routineTitle: r.title,
+          activeDays,
+          avgPct: pctCount ? Math.round(pctSum / pctCount) : 0,
+          loggedMins: Math.round(totalLoggedMins),
+          sampleCount: pctCount
+        };
+      }
+
+      function computeWeeklyReview() {
+        const endIso = state.activeDate;
+        let totalPlanned = 0;
+        let totalLogged = 0;
+        let activeDays = 0;
+        let shiftedWins = 0;
+        const intTotals = { personal: 0, external: 0, unexpected: 0 };
+        const routineTotals = {};
+
+        for (let i = 6; i >= 0; i--) {
+          const iso = addDaysISO(endIso, -i);
+          const dayLog = state.logs[iso] || {};
+          const dayRoutines = getRoutinesForDate(iso);
+          const mode = getDayMeta(iso).dayMode || 'full';
+          let dayHasActivity = false;
+
+          dayRoutines.forEach(r => {
+            const role = getScheduleRole(r);
+            const eff = getEffectiveDuration(r, mode);
+            if (role !== 'recovery') totalPlanned += eff;
+            const e = dayLog[r.id];
+            if (!e) return;
+            if ((e.pct || 0) > 0) dayHasActivity = true;
+            const doneM = (eff * Math.min(100, e.pct || 0)) / 100;
+            if (role !== 'recovery') totalLogged += doneM;
+
+            if (!routineTotals[r.id]) routineTotals[r.id] = { title: r.title, sum: 0, count: 0, extCount: 0 };
+            routineTotals[r.id].sum += Math.min(100, e.pct || 0);
+            routineTotals[r.id].count += 1;
+
+            const cat = getInterruptionCategoryForReason(e.reason, e.interruptionCategory);
+            if (e.pct < 100 && cat) {
+              const lostM = e.interruptedMinutes > 0 ? e.interruptedMinutes : Math.max(0, Math.round(eff - doneM));
+              intTotals[cat] = (intTotals[cat] || 0) + lostM;
+              if (cat === 'external' || cat === 'unexpected') routineTotals[r.id].extCount += 1;
+            }
+            if (r.mode === 'time' && e.pct >= 80) {
+              const sh = (r.start && e.actualStart)
+                ? calcShiftMinutes(r.start, e.actualStart)
+                : (r.end && e.actualEnd ? calcShiftMinutes(r.end, e.actualEnd) : null);
+              if (sh !== null && Math.abs(sh) >= 45) shiftedWins++;
+            }
+          });
+          if (dayHasActivity) activeDays++;
+        }
+
+        const rStats = Object.values(routineTotals).filter(x => x.count > 0).map(x => ({
+          ...x, avg: Math.round(x.sum / x.count)
+        }));
+        const strongest = [...rStats].sort((a, b) => b.avg - a.avg)[0] || null;
+        const mostInterrupted = [...rStats].sort((a, b) => b.extCount - a.extCount)[0] || null;
+        const inboxOpen = (state.inboxTasks || []).filter(t => !t.done).length;
+        const inboxDone = (state.inboxTasks || []).filter(t => t.done).length;
+        const totalLost = intTotals.personal + intTotals.external + intTotals.unexpected;
+        const domCat = Object.entries(intTotals).sort((a, b) => b[1] - a[1])[0];
+
+        return {
+          totalPlanned: Math.round(totalPlanned),
+          totalLogged: Math.round(totalLogged),
+          adherencePct: totalPlanned > 0 ? Math.round((totalLogged / totalPlanned) * 100) : 0,
+          activeDays,
+          shiftedWins,
+          intTotals,
+          totalLost,
+          dominantCategory: domCat && domCat[1] > 0 ? domCat[0] : '',
+          strongest,
+          mostInterrupted: mostInterrupted && mostInterrupted.extCount > 0 ? mostInterrupted : null,
+          inboxOpen,
+          inboxDone,
+          activeGoals: (state.goals || []).filter(g => (g.progress || 0) < 100).length
+        };
+      }
+
+      function renderInboxUI() {
+        const listEl = document.getElementById('inboxList');
+        const badgeEl = document.getElementById('inboxCountBadge');
+        if (!listEl || !badgeEl) return;
+        const readOnly = isPastDate(state.activeDate);
+        const inpTitle = document.getElementById('inboxTitleInput');
+        const inpEst = document.getElementById('inboxEstInput');
+        const inpPri = document.getElementById('inboxPriorityInput');
+        const subBtn = document.querySelector('#inboxForm button[type="submit"]');
+        [inpTitle, inpEst, inpPri, subBtn].forEach(el => {
+          if (el) el.disabled = readOnly;
+        });
+        if (inpTitle) inpTitle.placeholder = readOnly ? 'Past date — read-only' : 'Add a quick task (e.g. Call uncle, Submit form, Buy notebook)...';
+
+        const items = Array.isArray(state.inboxTasks) ? state.inboxTasks : [];
+        const openCount = items.filter(t => !t.done).length;
+        badgeEl.textContent = `${openCount} open${items.length > openCount ? ` • ${items.length - openCount} done` : ''}`;
+
+        if (!items.length) {
+          listEl.innerHTML = `<div class="text-[11px] text-[var(--text-muted)] px-1">Nothing queued — drop sudden errands or one-off tasks here.</div>`;
+          return;
+        }
+        listEl.innerHTML = items.map(t => {
+          const pCls = t.priority === 'High'
+            ? 'text-amber-400 border-amber-500/30 bg-amber-500/10'
+            : t.priority === 'Low'
+              ? 'text-zinc-400 border-zinc-500/30 bg-zinc-500/10'
+              : 'text-sky-300 border-sky-500/30 bg-sky-500/10';
+          return `
+            <div class="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-black/20 px-3 py-2 text-xs">
+              <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                <input type="checkbox" data-inbox-toggle="${escapeHtml(t.id)}" ${t.done ? 'checked' : ''} ${readOnly ? 'disabled' : ''} class="accent-sky-400 w-3.5 h-3.5 shrink-0 ${readOnly ? 'opacity-50 cursor-not-allowed' : ''}" />
+                <span class="truncate ${t.done ? 'line-through text-[var(--text-muted)]' : 'font-medium'}">${escapeHtml(t.title)}</span>
+              </label>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] tabular-nums text-[var(--text-muted)]">${t.estMins || 20}m</span>
+                <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded border ${pCls}">${escapeHtml(t.priority || 'Med')}</span>
+                <button type="button" data-inbox-del="${escapeHtml(t.id)}" ${readOnly ? 'disabled' : ''} class="p-1 rounded hover:bg-rose-500/20 text-rose-400 ${readOnly ? 'opacity-30 cursor-not-allowed' : ''}" title="Remove task" aria-label="Remove task">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderTrackTimeline(analytics) {
+        const el = document.getElementById('trackTimeline');
+        if (!el) return;
+        const timed = analytics.perRoutine
+          .filter(x => x.routine.mode === 'time' && x.routine.start && x.routine.end)
+          .sort((a, b) => timeToMins(a.routine.start) - timeToMins(b.routine.start));
+        const flexible = analytics.perRoutine.filter(x => x.routine.mode !== 'time');
+        const openInbox = (state.inboxTasks || []).filter(t => !t.done);
+
+        const rows = [];
+        for (let i = 0; i < timed.length; i++) {
+          const x = timed[i];
+          const r = x.routine;
+          const role = SCHEDULE_ROLES[x.scheduleRole] || SCHEDULE_ROLES.flexible;
+          const shiftTxt = x.todayShiftMins !== null && Math.abs(x.todayShiftMins) >= 30
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${x.actualStart ? '' : 'Finished '}${escapeHtml(formatShiftLabel(x.todayShiftMins))}</span>`
+            : '';
+          const actTxt = x.actualStart
+            ? `Actual ${x.actualStart}${x.actualEnd ? '–' + x.actualEnd : ''}`
+            : (x.actualEnd ? `Finished ${x.actualEnd}` : 'Not started yet');
+          const barColor = x.todayPct >= 80 ? '#34d399' : x.todayPct >= 40 ? '#f5a623' : '#94a3b8';
+
+          rows.push(`
+            <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center gap-3 border-l-4" style="border-left-color:${barColor}">
+              <div class="w-24 shrink-0 text-xs font-bold tabular-nums text-[var(--text-main)]">
+                <div>${escapeHtml(r.start)}</div>
+                <div class="text-[10px] text-[var(--text-muted)] font-normal">${escapeHtml(r.end)} • ${x.effectiveDuration}m</div>
+              </div>
+              <div class="flex-1 min-w-[160px] space-y-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-bold">${escapeHtml(r.title)}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${role.cls}">${role.label}</span>
+                  ${shiftTxt}
+                </div>
+                <div class="text-[11px] text-[var(--text-muted)] tabular-nums">${actTxt} • ${x.todayPct}% done${x.lastReason ? ` • ${escapeHtml(x.lastReason)}` : ''}</div>
+              </div>
+              <button type="button" data-timeline-focus="${escapeHtml(r.id)}" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-[11px] font-semibold text-amber-400 shrink-0">
+                Focus
+              </button>
+            </div>`);
+
+          if (i < timed.length - 1) {
+            const gapStart = timeToMins(r.end);
+            const gapEnd = timeToMins(timed[i + 1].routine.start);
+            const gapMins = gapEnd - gapStart;
+            if (gapMins >= 25) {
+              rows.push(`
+                <div class="rounded-xl border border-dashed border-sky-500/30 bg-sky-500/[0.05] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-sky-300/90">
+                  <span class="tabular-nums font-semibold">${minsToTime(gapStart)} – ${minsToTime(gapEnd)} • ${formatMinutes(gapMins)} Free Window</span>
+                  <span class="text-[10px] text-[var(--text-muted)]">Good space for Recovery / Quick Inbox tasks</span>
+                </div>`);
+            }
+          }
+        }
+
+        if (!timed.length) {
+          rows.push(`<div class="glass-card rounded-2xl p-6 text-center text-xs text-[var(--text-muted)]">No Time-wise blocks yet — add exact start/end times in Build to see your day timeline.</div>`);
+        }
+
+        if (flexible.length || openInbox.length) {
+          rows.push(`
+            <div class="glass-card rounded-2xl p-3.5 space-y-2 border border-[var(--border-subtle)]">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Anytime / Flexible Today</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${flexible.map(x => `<span class="text-[11px] px-2.5 py-1 rounded-lg border border-sky-500/25 bg-sky-500/10 text-sky-200">${escapeHtml(x.routine.title)} (${x.effectiveDuration}m • ${x.todayPct}%)</span>`).join('')}
+                ${openInbox.map(t => `<span class="text-[11px] px-2.5 py-1 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-200">Inbox: ${escapeHtml(t.title)} (${t.estMins || 20}m)</span>`).join('')}
+              </div>
+            </div>`);
+        }
+        el.innerHTML = rows.join('');
       }
 
       // Render Track View
@@ -3369,8 +4116,24 @@ Evening | 30m | Language Practice</pre>
           }
         });
 
-        // Routine List
+        renderInboxUI();
+
+        document.querySelectorAll('.track-view-btn').forEach(btn => {
+          const active = btn.dataset.trackView === trackViewMode;
+          btn.className = `track-view-btn px-2.5 py-1 rounded-lg font-semibold transition ${
+            active ? 'bg-honey-500 text-black' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`;
+        });
+        const timelineEl = document.getElementById('trackTimeline');
         const container = document.getElementById('trackList');
+        if (timelineEl) timelineEl.classList.toggle('hidden', trackViewMode !== 'timeline');
+        container.classList.toggle('hidden', trackViewMode === 'timeline');
+        if (trackViewMode === 'timeline') {
+          renderTrackTimeline(analytics);
+          return;
+        }
+
+        // Routine List
         const filtered = analytics.perRoutine.filter(x => {
           const st = getStatusFromPct(x.todayPct, x.hasTodayEntry).key;
           if (trackFilter === 'all') return true;
@@ -3402,9 +4165,17 @@ Evening | 30m | Language Practice</pre>
           const slotLabel = r.mode === 'time' ? `${r.start} – ${r.end}` : `${r.zone} Block`;
           const taskLocked = isTaskLocked(state.activeDate, r.id);
           const cardLocked = readOnly || taskLocked;
+          const roleInfo = SCHEDULE_ROLES[x.scheduleRole] || SCHEDULE_ROLES.flexible;
           const barColor = x.todayPct > 100 ? '#c084fc' : x.todayPct >= 80 ? '#34d399' : x.todayPct >= 40 ? '#f5a623' : '#fb7185';
           const overMins = x.todayPct > 100 ? Math.round(x.effectiveDuration * (x.todayPct - 100) / 100) : 0;
-          const showReasons = x.hasTodayEntry && x.todayPct < 80;
+          const showReasons = x.hasTodayEntry && x.todayPct < 100 && x.scheduleRole !== 'recovery';
+          const activeIntCat = x.interruptionCategory || '';
+          const catReasons = activeIntCat && INTERRUPTION_CATEGORIES[activeIntCat]
+            ? INTERRUPTION_CATEGORIES[activeIntCat].reasons
+            : INTERRUPTION_CATEGORIES.external.reasons;
+          const shiftBadge = x.todayShiftMins !== null && Math.abs(x.todayShiftMins) >= 30
+            ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${x.todayPct >= 80 ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300' : 'border-sky-500/35 bg-sky-500/15 text-sky-300'} tabular-nums">${x.actualStart ? '' : 'Finished '}${escapeHtml(formatShiftLabel(x.todayShiftMins))}${x.todayPct >= 80 ? ' • Done!' : ''}</span>`
+            : '';
 
           return `
             <div class="glass-card rounded-2xl p-4 space-y-3 transition ${taskLocked ? 'border-emerald-500/40 bg-emerald-500/[0.04]' : 'hover:border-amber-500/30'}" data-routine-id="${escapeHtml(r.id)}">
@@ -3414,6 +4185,8 @@ Evening | 30m | Language Practice</pre>
                     <span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${color}"></span>
                     <h3 class="text-sm sm:text-base font-bold truncate">${escapeHtml(r.title)}</h3>
                     <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${st.cls}">${st.label}</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${roleInfo.cls}">${roleInfo.label}</span>
+                    ${shiftBadge}
                     ${taskLocked ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 inline-flex items-center gap-1"><i data-lucide="lock" class="w-2.5 h-2.5"></i> Locked</span>` : ''}
                   </div>
                   <div class="flex flex-wrap items-center gap-2 text-[11px] text-[var(--text-muted)]">
@@ -3508,20 +4281,68 @@ Evening | 30m | Language Practice</pre>
                 }).join('')}
               </div>
 
-              <!-- Skip / Partial Reason Chips -->
+              <!-- Actual Start & Finish Time Tracking -->
+              <div class="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[var(--text-muted)] flex items-center gap-1">
+                    <i data-lucide="clock-4" class="w-3 h-3 text-sky-400"></i> Actual:
+                  </span>
+                  <label class="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                    <span>Start</span>
+                    <input type="time" data-actual-start="${escapeHtml(r.id)}" value="${escapeHtml(x.actualStart)}" ${cardLocked ? 'disabled' : ''}
+                      class="px-1.5 py-0.5 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-[10px] text-[var(--text-main)] tabular-nums outline-none focus:border-sky-400/60" />
+                  </label>
+                  <button type="button" data-stamp-start="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
+                    class="px-1.5 py-0.5 rounded-md border border-[var(--border-subtle)] hover:bg-white/10 text-sky-300 ${cardLocked ? 'opacity-40 cursor-not-allowed' : ''}">Now</button>
+                  <label class="inline-flex items-center gap-1 text-[var(--text-muted)]">
+                    <span>End</span>
+                    <input type="time" data-actual-end="${escapeHtml(r.id)}" value="${escapeHtml(x.actualEnd)}" ${cardLocked ? 'disabled' : ''}
+                      class="px-1.5 py-0.5 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-[10px] text-[var(--text-main)] tabular-nums outline-none focus:border-emerald-400/60" />
+                  </label>
+                  <button type="button" data-stamp-end="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
+                    class="px-1.5 py-0.5 rounded-md border border-[var(--border-subtle)] hover:bg-white/10 text-emerald-300 ${cardLocked ? 'opacity-40 cursor-not-allowed' : ''}">Now</button>
+                </div>
+                ${x.actualStart ? `<span class="text-[10px] text-[var(--text-muted)] tabular-nums">Planned ${r.mode === 'time' ? r.start : r.zone} → ${escapeHtml(x.actualStart)}${x.actualEnd ? '–' + escapeHtml(x.actualEnd) : ''}</span>` : ''}
+              </div>
+
+              <!-- 3-Category Interruption Tracker (Personal / External / Unexpected) -->
               ${showReasons ? `
-                <div class="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-1.5">
-                  <span class="text-[10px] text-[var(--text-muted)] mr-1">Reason?</span>
-                  ${SKIP_REASONS.map(rs => `
-                    <button type="button" data-reason="${escapeHtml(rs)}" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
-                      class="px-2 py-0.5 rounded-full text-[10px] border transition ${
-                        x.lastReason === rs
-                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-semibold'
-                          : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
-                      } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
-                      ${escapeHtml(rs)}
-                    </button>
-                  `).join('')}
+                <div class="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="text-[10px] text-[var(--text-muted)] mr-0.5">Interruption type:</span>
+                      ${Object.entries(INTERRUPTION_CATEGORIES).map(([catKey, meta]) => `
+                        <button type="button" data-int-cat="${catKey}" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
+                          title="${escapeHtml(meta.hint)}"
+                          class="px-2 py-0.5 rounded-full text-[10px] font-semibold border transition ${
+                            activeIntCat === catKey
+                              ? meta.cls
+                              : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
+                          } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
+                          ${meta.label}
+                        </button>
+                      `).join('')}
+                    </div>
+                    <label class="inline-flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                      <span>Interrupted</span>
+                      <input type="number" min="0" max="720" step="1" data-int-mins="${escapeHtml(r.id)}" value="${x.interruptedMinutes || ''}" placeholder="${Math.max(0, Math.round(x.effectiveDuration * (100 - Math.min(100, x.todayPct)) / 100))}" ${cardLocked ? 'disabled' : ''}
+                        class="w-12 px-1.5 py-0.5 rounded-md bg-black/30 border border-[var(--border-subtle)] text-[10px] text-[var(--text-main)] tabular-nums outline-none" />
+                      <span>m</span>
+                    </label>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] text-[var(--text-muted)] mr-0.5">Reason:</span>
+                    ${catReasons.map(rs => `
+                      <button type="button" data-reason="${escapeHtml(rs)}" data-int-cat-ref="${activeIntCat || 'external'}" data-id="${escapeHtml(r.id)}" ${cardLocked ? 'disabled' : ''}
+                        class="px-2 py-0.5 rounded-full text-[10px] border transition ${
+                          x.lastReason === rs
+                            ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-semibold'
+                            : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
+                        } ${cardLocked ? 'opacity-50 cursor-not-allowed' : ''}">
+                        ${escapeHtml(rs)}
+                      </button>
+                    `).join('')}
+                  </div>
                 </div>
               ` : ''}
             </div>
@@ -3620,6 +4441,11 @@ Evening | 30m | Language Practice</pre>
                   <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-2">
                     ${g.targetDate ? `<span class="tabular-nums">Target: ${escapeHtml(g.targetDate)}</span>` : '<span>No deadline set</span>'}
                     ${linked ? `<span class="text-amber-400">• Routine: ${escapeHtml(linked.title)}</span>` : ''}
+                    ${(() => {
+                      const roll = computeGoalRollup(g);
+                      if (!roll || !roll.sampleCount) return '';
+                      return `<div class="w-full mt-1 text-[10px] text-emerald-300/90 tabular-nums">7-day momentum: <strong>${roll.activeDays}/7 days</strong> • ${formatMinutes(roll.loggedMins)} logged • ${roll.avgPct}% avg</div>`;
+                    })()}
                   </div>
                   ${g.why ? `<p class="text-[11px] text-[var(--text-muted)] italic">${escapeHtml(g.why)}</p>` : ''}
                 </div>
@@ -3698,6 +4524,7 @@ Evening | 30m | Language Practice</pre>
                   <div class="font-bold text-sm truncate">${escapeHtml(r.title)}</div>
                   <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-1.5">
                     <span class="px-1.5 py-0.5 rounded bg-white/5 text-[10px] font-semibold uppercase">${r.mode === 'time' ? 'Time' : 'Block'}</span>
+                    <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${SCHEDULE_ROLES[getScheduleRole(r)].cls}">${SCHEDULE_ROLES[getScheduleRole(r)].label}</span>
                     <span class="tabular-nums">${escapeHtml(slot)}</span>
                     <span>•</span>
                     <span class="tabular-nums">Full ${r.duration}m / Floor ${getMinDuration(r)}m</span>
@@ -3729,7 +4556,59 @@ Evening | 30m | Language Practice</pre>
       }
 
       // Render Analyze View & Charts
+      function renderWeeklyReviewCard() {
+        const card = document.getElementById('weeklyReviewCard');
+        const sendBtn = document.getElementById('sendWeekToAiBtn');
+        if (!card || !sendBtn) return;
+        const isWeek = analyzeScope === 'week';
+        card.classList.toggle('hidden', !isWeek);
+        sendBtn.classList.toggle('hidden', !isWeek);
+        document.querySelectorAll('.analyze-scope-btn').forEach(btn => {
+          const active = btn.dataset.analyzeScope === analyzeScope;
+          btn.className = `analyze-scope-btn px-3.5 py-1.5 rounded-lg font-semibold transition ${
+            active ? 'bg-honey-500 text-black' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`;
+        });
+        if (!isWeek) return;
+        const w = computeWeeklyReview();
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold flex items-center gap-1.5 text-amber-400">
+                <i data-lucide="calendar-range" class="w-4 h-4"></i> 7-Day Weekly Review
+              </h3>
+              <p class="text-[11px] text-[var(--text-muted)]">Real time spent, interruptions, off-schedule wins, and goal momentum.</p>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 tabular-nums">${w.adherencePct}% adherence</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3">
+              <div class="text-[10px] text-[var(--text-muted)] uppercase">Logged / Planned</div>
+              <div class="text-base font-bold tabular-nums mt-0.5">${formatMinutes(w.totalLogged)} / ${formatMinutes(w.totalPlanned)}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3">
+              <div class="text-[10px] text-[var(--text-muted)] uppercase">Active Days</div>
+              <div class="text-base font-bold text-emerald-400 tabular-nums mt-0.5">${w.activeDays} / 7</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3">
+              <div class="text-[10px] text-[var(--text-muted)] uppercase">Shifted Wins</div>
+              <div class="text-base font-bold text-sky-300 tabular-nums mt-0.5">${w.shiftedWins}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3">
+              <div class="text-[10px] text-[var(--text-muted)] uppercase">Inbox &amp; Goals</div>
+              <div class="text-base font-bold tabular-nums mt-0.5">${w.inboxDone} done • ${w.activeGoals} goals</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2 text-[11px] text-[var(--text-muted)]">
+            ${w.dominantCategory ? `<span class="px-2.5 py-1 rounded-lg bg-white/5 border border-[var(--border-subtle)]">Top interruption: <strong class="text-[var(--text-main)]">${INTERRUPTION_CATEGORIES[w.dominantCategory].label} (${formatMinutes(w.totalLost)} total)</strong></span>` : ''}
+            ${w.strongest ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">Strongest: <strong>${escapeHtml(w.strongest.title)} (${w.strongest.avg}%)</strong></span>` : ''}
+            ${w.mostInterrupted ? `<span class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/25 text-sky-300">Most interrupted: <strong>${escapeHtml(w.mostInterrupted.title)} (${w.mostInterrupted.extCount}×)</strong></span>` : ''}
+          </div>
+        `;
+      }
+
       function renderAnalyzeView(analytics) {
+        renderWeeklyReviewCard();
         document.getElementById('chartRangeLabel').textContent = analytics.trackedDaysCount > 1
           ? `Avg across ${analytics.trackedDaysCount} logged days`
           : `Active day (${state.activeDate})`;
@@ -3823,10 +4702,14 @@ Evening | 30m | Language Practice</pre>
         const tbody = document.getElementById('scorecardBody');
         tbody.innerHTML = analytics.perRoutine.map(x => {
           const st = getStatusFromPct(x.avgPct, x.sampleCount > 0 || x.hasTodayEntry);
+          const roleInfo = SCHEDULE_ROLES[x.scheduleRole] || SCHEDULE_ROLES.flexible;
+          const shiftTxt = x.avgShiftMins !== null && Math.abs(x.avgShiftMins) >= 20 ? formatShiftLabel(x.avgShiftMins) : 'On time';
           return `
             <tr>
               <td class="py-2.5 pr-3 font-medium">${escapeHtml(x.routine.title)}</td>
+              <td class="py-2.5 pr-3"><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${roleInfo.cls}">${roleInfo.label}</span></td>
               <td class="py-2.5 pr-3 text-[var(--text-muted)]">${escapeHtml(x.zone)}</td>
+              <td class="py-2.5 pr-3 text-[11px] tabular-nums ${x.avgShiftMins !== null && Math.abs(x.avgShiftMins) >= 45 ? 'text-sky-300 font-semibold' : 'text-[var(--text-muted)]'}">${escapeHtml(x.shiftSampleCount ? shiftTxt : '—')}</td>
               <td class="py-2.5 pr-3 text-right tabular-nums">${x.routine.duration}m</td>
               <td class="py-2.5 pr-3 text-right font-bold tabular-nums">${x.avgPct}%</td>
               <td class="py-2.5 pr-3 text-[11px] text-[var(--text-muted)]">${x.energyUsed ? escapeHtml(x.energyUsed) : '—'}</td>
@@ -3974,23 +4857,91 @@ Evening | 30m | Language Practice</pre>
             }
           });
         }
+
+        // Interruption Mix Chart (reused instance)
+        const intSum = analytics.interruptionSummary || {};
+        const iLabels = ['Personal', 'External', 'Unexpected'];
+        const iData = [intSum.personalMins || 0, intSum.externalMins || 0, intSum.unexpectedMins || 0];
+        const iColors = ['#f5a623', '#38bdf8', '#a78bfa'];
+        const iSub = document.getElementById('interruptionMixSub');
+        if (iSub) {
+          iSub.textContent = intSum.totalInterruptedMins > 0
+            ? `${formatMinutes(intSum.totalInterruptedMins)} total interrupted`
+            : 'No interruptions logged';
+        }
+        const iCanvas = document.getElementById('interruptionMixChart');
+        if (iCanvas) {
+          if (interruptionChart) {
+            interruptionChart.data.datasets[0].data = iData;
+            interruptionChart.options.scales.x.ticks.color = textColor;
+            interruptionChart.options.scales.y.ticks.color = textColor;
+            interruptionChart.options.scales.y.grid.color = gridColor;
+            interruptionChart.update('none');
+          } else {
+            interruptionChart = new Chart(iCanvas.getContext('2d'), {
+              type: 'bar',
+              data: {
+                labels: iLabels,
+                datasets: [{
+                  label: 'Interrupted (min)',
+                  data: iData,
+                  backgroundColor: iColors,
+                  borderRadius: 8,
+                  maxBarThickness: 48
+                }]
+              },
+              options: {
+                animation: false,
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                  y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: textColor, callback: v => v + 'm' } },
+                  x: { grid: { display: false }, ticks: { color: textColor, font: { size: 11 } } }
+                },
+                plugins: {
+                  legend: { display: false },
+                  tooltip: { callbacks: { label: ctx => `${ctx.parsed.y}m lost (${iLabels[ctx.dataIndex]})` } }
+                }
+              }
+            });
+          }
+        }
       }
 
       // Render AI Adapt View
+      let latestAiActionProposals = [];
+
       function renderByokUI() {
-        const cfg = state.aiConfig || { provider: 'gemini', apiKey: '', model: '', baseUrl: '', lastAdvice: '', lastAdviceAt: '' };
+        const cfg = state.aiConfig || { provider: 'gemini', apiKey: '', model: '', baseUrl: '', lastAdvice: '', lastAdviceAt: '', lastStructured: null, quickFocus: 'interruptions', contextNote: '', settingsOpen: true };
         const provEl = document.getElementById('byokProvider');
         const keyEl = document.getElementById('byokApiKey');
         const modelEl = document.getElementById('byokModel');
         const urlEl = document.getElementById('byokBaseUrl');
         const urlWrap = document.getElementById('byokCustomUrlWrap');
         const badge = document.getElementById('byokStatusBadge');
+        const drawer = document.getElementById('byokSettingsDrawer');
+        const ctxEl = document.getElementById('byokContextNote');
 
         if (document.activeElement !== provEl) provEl.value = cfg.provider || 'gemini';
         if (document.activeElement !== keyEl) keyEl.value = cfg.apiKey || '';
         if (document.activeElement !== modelEl) modelEl.value = cfg.model || BYOK_DEFAULT_MODELS[cfg.provider || 'gemini'];
         if (document.activeElement !== urlEl) urlEl.value = cfg.baseUrl || '';
+        if (ctxEl && document.activeElement !== ctxEl) ctxEl.value = cfg.contextNote || '';
         urlWrap.classList.toggle('hidden', (provEl.value || cfg.provider) !== 'custom');
+
+        if (drawer) {
+          const isOpen = cfg.settingsOpen !== undefined ? !!cfg.settingsOpen : !cfg.apiKey;
+          drawer.classList.toggle('hidden', !isOpen);
+        }
+
+        document.querySelectorAll('.ai-focus-chip').forEach(ch => {
+          const active = ch.dataset.aiFocus === (cfg.quickFocus || 'interruptions');
+          ch.className = `ai-focus-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+            active
+              ? 'border-sky-500/45 bg-sky-500/20 text-sky-300'
+              : 'border-[var(--border-subtle)] hover:bg-white/10 text-[var(--text-muted)]'
+          }`;
+        });
 
         const sessChk = document.getElementById('byokSessionOnly');
         const secNotice = document.getElementById('byokSecurityNotice');
@@ -4007,19 +4958,104 @@ Evening | 30m | Language Practice</pre>
 
         if (cfg.apiKey) {
           badge.textContent = `${cfg.provider.toUpperCase()} ${cfg.sessionOnly !== false ? '(Session)' : '(Saved)'}`;
-          badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full border border-emerald-500/35 bg-emerald-500/15 text-emerald-400';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 text-emerald-400';
         } else {
           badge.textContent = 'Not Configured';
-          badge.className = 'text-[10px] font-semibold px-2.5 py-1 rounded-full border border-[var(--border-subtle)] bg-black/25 text-[var(--text-muted)]';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[var(--border-subtle)] bg-black/25 text-[var(--text-muted)]';
         }
 
         const respWrap = document.getElementById('byokResponseWrap');
-        if (cfg.lastAdvice) {
-          respWrap.classList.remove('hidden');
-          document.getElementById('byokResponseText').textContent = cfg.lastAdvice;
-          document.getElementById('byokResponseTime').textContent = cfg.lastAdviceAt || '';
-        } else {
+        const structEl = document.getElementById('byokStructuredCards');
+        const actionsWrap = document.getElementById('byokAiActionsWrap');
+        const actionsGrid = document.getElementById('byokAiActionsGrid');
+        const rawTextEl = document.getElementById('byokResponseText');
+
+        if (!cfg.lastAdvice && !cfg.lastStructured) {
           respWrap.classList.add('hidden');
+          latestAiActionProposals = [];
+          return;
+        }
+
+        respWrap.classList.remove('hidden');
+        document.getElementById('byokResponseTime').textContent = cfg.lastAdviceAt || '';
+
+        const structured = cfg.lastStructured || parseStructuredAiReply(cfg.lastAdvice);
+        if (structured) {
+          rawTextEl.classList.add('hidden');
+          const cards = [];
+          if (structured.diagnosis) {
+            cards.push(`
+              <div class="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Honest Diagnosis</div>
+                <div class="text-xs leading-relaxed text-[var(--text-main)]">${escapeHtml(structured.diagnosis)}</div>
+              </div>`);
+          }
+          if (structured.interruptionInsight) {
+            cards.push(`
+              <div class="rounded-xl border border-sky-500/25 bg-sky-500/10 p-3 space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Schedule vs Motivation</div>
+                <div class="text-xs leading-relaxed text-[var(--text-main)]">${escapeHtml(structured.interruptionInsight)}</div>
+              </div>`);
+          }
+          if (structured.timingInsight) {
+            cards.push(`
+              <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Actual Timing &amp; Off-Schedule Wins</div>
+                <div class="text-xs leading-relaxed text-[var(--text-main)]">${escapeHtml(structured.timingInsight)}</div>
+              </div>`);
+          }
+          if (structured.coachingNote) {
+            cards.push(`
+              <div class="rounded-xl border border-[var(--border-subtle)] bg-black/30 p-3 space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Coaching Note</div>
+                <div class="text-xs leading-relaxed text-[var(--text-main)]">${renderSafeMarkdown(structured.coachingNote)}</div>
+              </div>`);
+          }
+          structEl.innerHTML = cards.join('');
+
+          const rawActions = Array.isArray(structured.actions) ? structured.actions : [];
+          const dismissedAi = Array.isArray(cfg.dismissedAiActions) ? cfg.dismissedAiActions : [];
+          const appliedAi = Array.isArray(cfg.appliedAiActions) ? cfg.appliedAiActions : [];
+          latestAiActionProposals = rawActions
+            .map((a, i) => convertAiActionToProposal(a, i))
+            .filter(p => p && !dismissedAi.includes(p.id));
+          if (latestAiActionProposals.length) {
+            actionsWrap.classList.remove('hidden');
+            actionsGrid.innerHTML = latestAiActionProposals.map(p => {
+              const isApplied = appliedAi.includes(p.id);
+              return `
+              <div class="rounded-xl border ${isApplied ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-sky-500/25 bg-black/30'} p-3.5 flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${isApplied ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35' : p.badgeCls}">${isApplied ? 'Applied ✓' : escapeHtml(p.badge)}</span>
+                    <span class="text-[10px] uppercase text-[var(--text-muted)]">${escapeHtml(p.type.replace('_', ' '))}</span>
+                  </div>
+                  <div class="text-xs font-bold leading-snug">${escapeHtml(p.title)}</div>
+                  <div class="text-[11px] text-[var(--text-muted)] leading-relaxed">${escapeHtml(p.reason)}</div>
+                  <div class="text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-lg px-2 py-1">
+                    ${escapeHtml(p.before)} → <strong>${escapeHtml(p.after)}</strong>
+                  </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                  ${isApplied
+                    ? `<span class="text-[11px] font-semibold text-emerald-300 px-2 py-1">Saved to schedule</span>`
+                    : `<button type="button" data-dismiss-ai-prop="${escapeHtml(p.id)}" class="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-[11px] font-medium text-[var(--text-muted)]">Dismiss</button>
+                       <button type="button" data-apply-ai-prop="${escapeHtml(p.id)}" class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-black text-[11px] font-bold flex items-center gap-1 transition">
+                         <i data-lucide="eye" class="w-3 h-3"></i> Preview &amp; Apply
+                       </button>`}
+                </div>
+              </div>`;
+            }).join('');
+          } else {
+            actionsWrap.classList.add('hidden');
+            actionsGrid.innerHTML = '';
+          }
+        } else {
+          structEl.innerHTML = '';
+          actionsWrap.classList.add('hidden');
+          latestAiActionProposals = [];
+          rawTextEl.classList.remove('hidden');
+          rawTextEl.innerHTML = renderSafeMarkdown(cfg.lastAdvice);
         }
       }
 
@@ -4033,57 +5069,115 @@ Evening | 30m | Language Practice</pre>
         const apiKey = document.getElementById('byokApiKey').value.trim();
         const model = (document.getElementById('byokModel').value.trim()) || BYOK_DEFAULT_MODELS[provider];
         const baseUrl = document.getElementById('byokBaseUrl').value.trim();
+        const contextNote = (document.getElementById('byokContextNote')?.value || '').trim();
+        const quickFocus = cfg.quickFocus || 'interruptions';
 
         if (!apiKey) {
+          state.aiConfig.settingsOpen = true;
+          renderByokUI();
           errBox.textContent = 'Please paste your API key first (Gemini, OpenRouter, Groq, or Custom).';
           errBox.classList.remove('hidden');
           return;
         }
         if (provider === 'custom' && (!baseUrl || !baseUrl.startsWith('https://'))) {
+          state.aiConfig.settingsOpen = true;
+          renderByokUI();
           errBox.textContent = 'Custom endpoint must be a valid HTTPS URL (e.g. https://.../v1/chat/completions).';
           errBox.classList.remove('hidden');
           return;
         }
 
-        // Persist config
-        state.aiConfig = { ...cfg, provider, apiKey, model, baseUrl };
+        state.aiConfig = { ...cfg, provider, apiKey, model, baseUrl, contextNote, settingsOpen: false };
         saveState();
         renderByokUI();
 
         const analytics = computeAnalytics();
         const meta = getDayMeta(state.activeDate);
+        const health = computeHealthScore(analytics);
         const summaryObj = {
           date: state.activeDate,
+          focusTopic: quickFocus,
+          userContextNote: contextNote || 'none',
           overallCompletionPct: analytics.overallPct,
+          routineHealthScore: health.score,
           trackedDays: analytics.trackedDaysCount,
           todayMood: meta.mood || 'not set',
           todayEnergyOutOf5: meta.energy || 'not set',
-          todayNote: meta.note || '',
           bestTimeWindow: analytics.bestZone ? `${analytics.bestZone} (${analytics.bestZoneAvg}%)` : 'unknown',
+          interruptionBreakdownAcrossHistory: analytics.interruptionSummary,
+          shiftedCompletedBlocks: analytics.shiftedCompletedCount,
           routines: analytics.perRoutine.map(x => ({
+            routineId: x.routine.id,
             title: x.routine.title,
-            slot: x.routine.mode === 'time' ? `${x.routine.start}-${x.routine.end}` : `${x.zone} block`,
-            plannedMin: x.routine.duration,
-            todayPct: x.todayPct,
+            category: x.routine.category,
+            priority: x.routine.priority,
+            scheduleRole: x.scheduleRole,
+            mode: x.routine.mode,
+            plannedSlot: x.routine.mode === 'time' ? `${x.routine.start}-${x.routine.end}` : `${x.zone} block`,
+            plannedMin: x.effectiveDuration,
+            completedPctToday: x.todayPct,
             avgPct: x.avgPct,
-            energySpent: x.energyUsed || 'unrated',
-            reason: x.lastReason || ''
-          }))
+            actualStartToday: x.actualStart || null,
+            actualEndToday: x.actualEnd || null,
+            shiftMinutesToday: x.todayShiftMins,
+            avgShiftMinutes: x.avgShiftMins,
+            avgActualStart: x.avgActualStart || null,
+            interruptionCategoryToday: x.interruptionCategory || null,
+            interruptedMinutesToday: x.interruptedMinutes || 0,
+            lastReason: x.lastReason || '',
+            multiDayInterruptions: x.interruptionBreakdown,
+            reasonCounts: x.reasonCounts
+          })),
+          goals: (state.goals || []).slice(0, 5).map(g => ({ title: g.title, horizon: g.horizon, progress: g.progress || 0, targetDate: g.targetDate || '' }))
         };
 
-        const prompt = `You are Booring AI, a concise personal routine coach. Respond in friendly, clear English.
-Analyze this user's routine performance JSON and give:
-1. Quick honest verdict (2 lines)
-2. Top 2 energy/time bottlenecks
-3. Exact customized adjustments (which block to shrink, split, move, or lighten tomorrow)
-Keep it tight, practical, bulleted, under 220 words.
+        const focusInstructions = {
+          interruptions: 'Focus heavily on distinguishing Personal choice vs External (family/visitors/urgent work) vs Unexpected interruptions.',
+          timing: 'Focus heavily on actualStart/actualEnd shifts (e.g. a 10:00 task finished at 19:00 is a WIN, suggest aligning the slot to real life).',
+          recovery: 'Prioritize adding proactive Recovery Windows (buffers) and protecting energy without guilt.',
+          protect: 'Focus on marking preferred deep-work blocks as Protected and making collision-prone blocks Flexible.'
+        };
+
+        const prompt = `You are Booring AI, a warm, perceptive, life-first routine coach.
+Core philosophy: A good productivity system adapts to human life, NOT vice versa.
+CRITICAL RULES:
+1. Separate LACK OF MOTIVATION (Personal choice/distraction) from SCHEDULE UNPREDICTABILITY (External family/visitors/urgent work or Unexpected events).
+2. NEVER say the user lacks discipline when drops are caused by External or Unexpected interruptions.
+3. Celebrate off-schedule completions (e.g. planned 10:00 AM, done at 7:00 PM = shifted, NOT failed).
+4. Give concrete, realistic schedule actions using ONLY exact routineId values from the data.
+5. ${focusInstructions[quickFocus] || focusInstructions.interruptions}
+
+Return STRICT JSON ONLY (no markdown fences, no commentary outside JSON):
+{
+  "diagnosis": "2 concise, grounded sentences.",
+  "interruptionInsight": "1-2 sentences separating personal vs external vs unexpected interruptions.",
+  "timingInsight": "1-2 sentences on actual start/end shifts or off-schedule wins (mention exact times if present).",
+  "coachingNote": "Short practical advice in bulleted style (under 80 words).",
+  "actions": [
+    {
+      "type": "resize|reschedule|to_block|split|insert_break|add_recovery|set_role",
+      "routineId": "exact routineId from data",
+      "title": "Short action title",
+      "badge": "1-2 word badge",
+      "reason": "Why this helps real life (1 sentence)",
+      "before": "Old slot/size",
+      "after": "New slot/size",
+      "newDuration": 45,
+      "zone": "Morning|Afternoon|Evening|Night",
+      "start": "HH:MM",
+      "duration": 25,
+      "scheduleRole": "protected|flexible|recovery"
+    }
+  ]
+}
+Include 1 to 3 genuinely helpful actions.
 
 Data:
 ${JSON.stringify(summaryObj, null, 2)}`;
 
         const btn = document.getElementById('runByokAiBtn');
         btn.disabled = true;
-        btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Thinking...';
+        btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Coaching...';
         refreshIcons();
 
         try {
@@ -4095,7 +5189,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
-                generationConfig: { temperature: 0.5, maxOutputTokens: 600 }
+                generationConfig: { temperature: 0.4, maxOutputTokens: 1100, responseMimeType: 'application/json' }
               })
             });
             const data = await res.json();
@@ -4116,8 +5210,8 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               body: JSON.stringify({
                 model,
                 messages: [{ role: 'user', content: prompt }],
-                temperature: 0.5,
-                max_tokens: 600
+                temperature: 0.4,
+                max_tokens: 1100
               })
             });
             const data = await res.json();
@@ -4125,17 +5219,22 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             replyText = data.choices?.[0]?.message?.content || 'No response text returned.';
           }
 
+          const parsed = parseStructuredAiReply(replyText);
           state.aiConfig.lastAdvice = replyText.trim();
+          state.aiConfig.lastStructured = parsed;
+          state.aiConfig.appliedAiActions = [];
+          state.aiConfig.dismissedAiActions = [];
           state.aiConfig.lastAdviceAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
           saveState();
           renderByokUI();
-          showToast('AI analysis ready!');
+          refreshIcons(document.getElementById('byokResponseWrap'));
+          showToast(parsed ? 'AI Coach plan & actions ready!' : 'AI coaching note ready!');
         } catch (err) {
           errBox.textContent = `AI request failed: ${err.message || 'Check API key, model name, or network/CORS.'}`;
           errBox.classList.remove('hidden');
         } finally {
           btn.disabled = false;
-          btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ask AI';
+          btn.innerHTML = '<i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ask AI Coach';
           refreshIcons();
         }
       }
@@ -4158,8 +5257,8 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           '',
           '## Routine Breakdown',
           '',
-          '| Routine | Slot | Planned | Done % | Energy Used | Reason / Note |',
-          '| --- | --- | --- | --- | --- | --- |'
+          '| Routine | Role | Slot | Actual | Planned | Done % | Interruption | Energy |',
+          '| --- | --- | --- | --- | --- | --- | --- | --- |'
         ].filter(x => x !== null);
 
         dayRoutines.forEach(r => {
@@ -4173,8 +5272,22 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           const overM = pct > 100 ? Math.round(effD * (pct - 100) / 100) : 0;
           const durLabel = effD !== r.duration ? `${effD}m (Full ${r.duration}m)` : `${r.duration}m`;
           const pctLabel = overM > 0 ? `${pct}% (+${overM}m)` : `${pct}%`;
-          lines.push(`| ${r.title}${lockedTag} | ${slot} | ${durLabel} | ${pctLabel} | ${en} | ${reason} |`);
+          const roleLbl = SCHEDULE_ROLES[getScheduleRole(r)].label;
+          const actStart = entry && entry.actualStart ? entry.actualStart : '';
+          const actEnd = entry && entry.actualEnd ? entry.actualEnd : '';
+          const sh = (r.mode === 'time' && r.start && actStart) ? calcShiftMinutes(r.start, actStart) : null;
+          const actualLbl = actStart ? `${actStart}${actEnd ? '–' + actEnd : ''}${sh !== null && Math.abs(sh) >= 30 ? ' (' + formatShiftLabel(sh) + ')' : ''}` : '—';
+          const intCat = entry ? getInterruptionCategoryForReason(entry.reason, entry.interruptionCategory) : '';
+          const intM = entry && entry.interruptedMinutes > 0 ? ` ${entry.interruptedMinutes}m` : '';
+          const intLbl = intCat ? `${INTERRUPTION_CATEGORIES[intCat].label}${intM}${reason !== '—' ? ': ' + reason : ''}` : reason;
+          lines.push(`| ${r.title}${lockedTag} | ${roleLbl} | ${slot} | ${actualLbl} | ${durLabel} | ${pctLabel} | ${intLbl} | ${en} |`);
         });
+
+        const inboxItems = Array.isArray(state.inboxTasks) ? state.inboxTasks : [];
+        if (inboxItems.length) {
+          lines.push('', '## Quick Inbox Tasks');
+          inboxItems.forEach(t => lines.push(`- [${t.done ? 'x' : ' '}] ${t.title} (${t.estMins || 20}m • ${t.priority || 'Medium'})`));
+        }
 
         const props = generateProposals(analytics);
         if (props.length) {
@@ -4252,7 +5365,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           if (idx === 0 && line.toLowerCase().includes('date') && line.toLowerCase().includes('pct')) return;
           const cols = parseCsvLine(line);
           if (cols.length < 3) return;
-          const [dateRaw, nameRaw, pctRaw, energyRaw = '', reasonRaw = ''] = cols;
+          const [dateRaw, nameRaw, pctRaw, energyRaw = '', reasonRaw = '', intCatRaw = '', intMinsRaw = '', actStartRaw = '', actEndRaw = ''] = cols;
           if (!/^\d{4}-\d{2}-\d{2}$/.test(dateRaw) || !nameRaw) return;
           let rt = state.routines.find(r => r.title.toLowerCase() === nameRaw.toLowerCase());
           if (!rt) {
@@ -4267,13 +5380,23 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               duration: 45,
               priority: 'Medium',
               energy: 'Normal',
+              scheduleRole: 'flexible',
               notes: 'Imported from CSV'
             };
             state.routines.push(rt);
           }
-          const pct = Math.min(100, Math.max(0, Number(pctRaw) || 0));
+          const pct = Math.min(200, Math.max(0, Number(pctRaw) || 0));
           const validEn = ENERGY_USED_OPTIONS.find(e => e.toLowerCase() === energyRaw.toLowerCase()) || '';
-          setRoutineProgress(dateRaw, rt.id, pct, reasonRaw, validEn, 0, false, true);
+          const validCat = ['personal', 'external', 'unexpected'].includes(intCatRaw.toLowerCase())
+            ? intCatRaw.toLowerCase()
+            : getInterruptionCategoryForReason(reasonRaw, '');
+          const extraPatch = {
+            interruptionCategory: validCat,
+            interruptedMinutes: Math.max(0, Math.round(Number(intMinsRaw) || 0)),
+            actualStart: /^\d{1,2}:\d{2}$/.test(actStartRaw) ? actStartRaw.split(':').map((p, i) => i === 0 ? p.padStart(2, '0') : p).join(':') : '',
+            actualEnd: /^\d{1,2}:\d{2}$/.test(actEndRaw) ? actEndRaw.split(':').map((p, i) => i === 0 ? p.padStart(2, '0') : p).join(':') : ''
+          };
+          setRoutineProgress(dateRaw, rt.id, pct, reasonRaw, validEn, 0, false, true, extraPatch);
           imported++;
         });
         saveState();
@@ -4282,6 +5405,32 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
       function renderAdaptView(analytics, proposals) {
         renderByokUI();
+        const strip = document.getElementById('adaptRealityStrip');
+        if (strip) {
+          const s = analytics.interruptionSummary || {};
+          strip.innerHTML = `
+            <div class="glass-card rounded-2xl p-3.5 border border-amber-500/20">
+              <div class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Personal</div>
+              <div class="text-xl font-bold tabular-nums mt-0.5">${formatMinutes(s.personalMins || 0)}</div>
+              <div class="text-[10px] text-[var(--text-muted)]">${s.personalCount || 0} choice/focus log(s)</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5 border border-sky-500/20">
+              <div class="text-[10px] uppercase tracking-wider text-sky-400 font-bold">External</div>
+              <div class="text-xl font-bold tabular-nums mt-0.5">${formatMinutes(s.externalMins || 0)}</div>
+              <div class="text-[10px] text-[var(--text-muted)]">${s.externalCount || 0} family/work log(s)</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5 border border-purple-500/20">
+              <div class="text-[10px] uppercase tracking-wider text-purple-300 font-bold">Unexpected</div>
+              <div class="text-xl font-bold tabular-nums mt-0.5">${formatMinutes(s.unexpectedMins || 0)}</div>
+              <div class="text-[10px] text-[var(--text-muted)]">${s.unexpectedCount || 0} unplanned log(s)</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5 border border-emerald-500/20">
+              <div class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">Shifted Wins</div>
+              <div class="text-xl font-bold tabular-nums mt-0.5">${analytics.shiftedCompletedCount || 0}</div>
+              <div class="text-[10px] text-[var(--text-muted)]">${analytics.avgShiftAll ? `Avg shift ${formatMinutes(analytics.avgShiftAll)}` : 'Log actual times'}</div>
+            </div>
+          `;
+        }
         document.getElementById('adaptMetaBar').innerHTML = `
           <span>Analyzed <strong>${state.routines.length}</strong> blocks across <strong>${analytics.trackedDaysCount || 0}</strong> logged day(s)</span>
           <span><strong>${proposals.length}</strong> smart customization(s) ready</span>
@@ -4417,6 +5566,10 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           timerSecondsLeft = eff * 60;
         }
         timerRunning = true;
+        const _curTimerEntry = getDayLogs(timerTargetDate)[timerTargetId] || { pct: 0 };
+        if (!_curTimerEntry.actualStart) {
+          setRoutineProgress(timerTargetDate, timerTargetId, _curTimerEntry.pct || 0, undefined, undefined, 0, true, false, { actualStart: getCurrentTimeHHMM() });
+        }
         btn.innerHTML = '<i data-lucide="pause" class="w-3.5 h-3.5"></i> Pause';
         refreshIcons();
         clearInterval(timerInterval);
@@ -4441,7 +5594,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             timerRunning = false;
             timerTargetDate = null;
             btn.innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
-            setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins);
+            setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins, false, false, { actualEnd: getCurrentTimeHHMM() });
             renderAll();
             showToast(`Focus completed — 100% (${loggedMins}m logged)!`);
           }
@@ -4477,6 +5630,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('inputEnd').value = '10:00';
         document.getElementById('inputDuration').value = '45';
         document.getElementById('inputMinDuration').value = '15';
+        document.getElementById('inputScheduleRole').value = 'flexible';
         setFormMode('time');
         document.getElementById('formHeading').textContent = 'Add New Routine Item';
         document.getElementById('saveRoutineBtn').innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Add to Routine';
@@ -4494,6 +5648,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         document.getElementById('inputPriority').value = r.priority;
         document.getElementById('inputNotes').value = r.notes || '';
         document.getElementById('inputMinDuration').value = String(getMinDuration(r));
+        document.getElementById('inputScheduleRole').value = getScheduleRole(r);
         setFormMode(r.mode || 'time');
         if (r.mode === 'time') {
           document.getElementById('inputStart').value = r.start || '09:00';
@@ -4543,9 +5698,49 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               const seed = ((idx + 1) * 19 + d * 13) % 75;
               pct = Math.min(100, Math.max(20, Math.round((seed + 25) / 5) * 5));
             }
-            const reason = pct < 75 ? (sampleReasons[r.id] || (pct === 0 ? 'Low energy' : 'Time ran short')) : '';
+            let reason = pct < 80 ? (sampleReasons[r.id] || (pct === 0 ? 'Low energy' : 'Time ran short')) : '';
+            let intCat = getInterruptionCategoryForReason(reason, '');
+            let actualStart = '';
+            let actualEnd = '';
+            let intMins = pct < 100 ? Math.round((r.duration || 45) * (100 - pct) / 100) : 0;
+
+            if (r.id === 'r_deep_build' && d <= 2) {
+              pct = 80;
+              reason = 'Family responsibility';
+              intCat = 'external';
+              intMins = 24;
+              actualStart = '07:35';
+              actualEnd = '09:11';
+            } else if (r.id === 'r_study' && (d === 0 || d === 3)) {
+              pct = 100;
+              reason = '';
+              intCat = '';
+              intMins = 0;
+              actualStart = '19:00';
+              actualEnd = '20:00';
+            } else if (r.id === 'r_workout' && d === 1) {
+              pct = 50;
+              reason = 'Power / net outage';
+              intCat = 'unexpected';
+              intMins = 22;
+            } else if (r.id === 'r_skill' && d === 0) {
+              pct = 40;
+              reason = 'Distracted';
+              intCat = 'personal';
+              intMins = 27;
+            }
+
             const demoEnergy = r.id === 'r_deep_build' ? 'Drain' : r.id === 'r_workout' ? 'High' : r.id === 'r_study' ? 'Med' : r.id === 'r_wake' || r.id === 'r_lunch' ? 'Low' : 'Med';
-          state.logs[iso][r.id] = { pct, reason, energyUsed: demoEnergy, updatedAt: Date.now() };
+            state.logs[iso][r.id] = {
+              pct,
+              reason,
+              energyUsed: demoEnergy,
+              interruptionCategory: intCat,
+              interruptedMinutes: intMins,
+              actualStart,
+              actualEnd,
+              updatedAt: Date.now()
+            };
           });
         }
         const demoMoods = ['good', 'normal', 'great', 'tired', 'good', 'normal', 'good'];
@@ -4766,7 +5961,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             return;
           }
           const loggedMins = Math.round(timerElapsedSession / 60);
-          const ok = setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins);
+          const ok = setRoutineProgress(targetDate, timerTargetId, 100, '', undefined, loggedMins, false, false, { actualEnd: getCurrentTimeHHMM() });
           if (ok === false) return;
           timerElapsedSession = 0;
           clearInterval(timerInterval);
@@ -4830,6 +6025,39 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         trackList.addEventListener('change', e => {
           if (e.target.dataset.sliderId) {
             renderAll();
+            return;
+          }
+          const aStartId = e.target.dataset.actualStart;
+          if (aStartId) {
+            const cur = getDayLogs(state.activeDate)[aStartId] || { pct: 0 };
+            setRoutineProgress(state.activeDate, aStartId, cur.pct, undefined, undefined, 0, false, false, { actualStart: e.target.value });
+            renderAll();
+            showToast(e.target.value ? `Start time saved: ${e.target.value}` : 'Start time cleared');
+            return;
+          }
+          const aEndId = e.target.dataset.actualEnd;
+          if (aEndId) {
+            const cur = getDayLogs(state.activeDate)[aEndId] || { pct: 0 };
+            const val = e.target.value;
+            setRoutineProgress(state.activeDate, aEndId, cur.pct, undefined, undefined, 0, false, false, { actualEnd: val });
+            renderAll();
+            if (val && cur.actualStart && timeToMins(val) < timeToMins(cur.actualStart)) {
+              showToast(`Saved ${val} (note: earlier than Start ${cur.actualStart} — overnight?)`);
+            } else {
+              showToast(val ? `Finish time saved: ${val}` : 'Finish time cleared');
+            }
+            return;
+          }
+          const intMinsId = e.target.dataset.intMins;
+          if (intMinsId) {
+            const cur = getDayLogs(state.activeDate)[intMinsId] || { pct: 0 };
+            const rt = getRoutinesForDate(state.activeDate).find(x => x.id === intMinsId);
+            const effD = rt ? getEffectiveDuration(rt, getDayMeta(state.activeDate).dayMode || 'full') : 720;
+            const rawM = Math.max(0, Math.round(Number(e.target.value) || 0));
+            const clampedM = Math.min(effD, rawM);
+            setRoutineProgress(state.activeDate, intMinsId, cur.pct, undefined, undefined, 0, false, false, { interruptedMinutes: clampedM });
+            renderAll();
+            showToast(rawM > effD ? `Capped interrupted time to planned ${effD}m` : 'Interrupted minutes updated');
           }
         });
         trackList.addEventListener('click', e => {
@@ -4883,11 +6111,46 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             return;
           }
 
+          const stampStart = e.target.closest('[data-stamp-start]');
+          if (stampStart) {
+            const id = stampStart.dataset.stampStart;
+            const nowT = getCurrentTimeHHMM();
+            const cur = getDayLogs(state.activeDate)[id] || { pct: 0 };
+            setRoutineProgress(state.activeDate, id, cur.pct, undefined, undefined, 0, false, false, { actualStart: nowT });
+            renderAll();
+            showToast(`Started at ${nowT}`);
+            return;
+          }
+          const stampEnd = e.target.closest('[data-stamp-end]');
+          if (stampEnd) {
+            const id = stampEnd.dataset.stampEnd;
+            const nowT = getCurrentTimeHHMM();
+            const cur = getDayLogs(state.activeDate)[id] || { pct: 0 };
+            setRoutineProgress(state.activeDate, id, cur.pct, undefined, undefined, 0, false, false, { actualEnd: nowT });
+            renderAll();
+            showToast(`Finished at ${nowT}`);
+            return;
+          }
+          const intCatBtn = e.target.closest('[data-int-cat]');
+          if (intCatBtn) {
+            const id = intCatBtn.dataset.id;
+            const cat = intCatBtn.dataset.intCat;
+            const cur = getDayLogs(state.activeDate)[id] || { pct: 0, reason: '' };
+            const r = getRoutinesForDate(state.activeDate).find(x => x.id === id);
+            const effD = r ? getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full') : 45;
+            const suggestedInt = cur.interruptedMinutes > 0 ? cur.interruptedMinutes : Math.max(0, Math.round(effD * (100 - Math.min(100, cur.pct)) / 100));
+            setRoutineProgress(state.activeDate, id, cur.pct, cur.reason, undefined, 0, false, false, { interruptionCategory: cat, interruptedMinutes: suggestedInt });
+            renderAll();
+            showToast(`Tagged as ${INTERRUPTION_CATEGORIES[cat].label}`);
+            return;
+          }
           const pctBtn = e.target.closest('[data-quick-pct]');
           if (pctBtn) {
             const pct = Number(pctBtn.dataset.quickPct);
             const id = pctBtn.dataset.id;
-            setRoutineProgress(state.activeDate, id, pct, pct >= 80 ? '' : undefined);
+            const cur = getDayLogs(state.activeDate)[id] || {};
+            const extra = (pct >= 100 && !cur.actualEnd) ? { actualEnd: getCurrentTimeHHMM(), interruptedMinutes: 0 } : undefined;
+            setRoutineProgress(state.activeDate, id, pct, pct >= 100 ? '' : undefined, undefined, 0, false, false, extra);
             renderAll();
             showToast(`Updated to ${pct}%`);
             return;
@@ -4908,8 +6171,9 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           if (reasonBtn) {
             const id = reasonBtn.dataset.id;
             const rs = reasonBtn.dataset.reason;
+            const catRef = reasonBtn.dataset.intCatRef || '';
             const cur = getDayLogs(state.activeDate)[id] || { pct: 0 };
-            setRoutineProgress(state.activeDate, id, cur.pct, rs);
+            setRoutineProgress(state.activeDate, id, cur.pct, rs, undefined, 0, false, false, { interruptionCategory: getInterruptionCategoryForReason(rs, catRef) });
             renderAll();
             showToast(`Tagged reason: ${rs}`);
             return;
@@ -4959,6 +6223,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             : Math.max(5, Math.min(360, Number(document.getElementById('inputDuration').value) || 45));
           const rawMin = Number(document.getElementById('inputMinDuration').value);
           const minDuration = rawMin > 0 ? Math.min(duration, Math.max(5, rawMin)) : Math.max(10, Math.min(30, Math.round((duration * 0.35) / 5) * 5));
+          const scheduleRole = document.getElementById('inputScheduleRole').value || 'flexible';
           const zone = formMode === 'time'
             ? getZoneForTime(start)
             : document.getElementById('inputBlockZone').value;
@@ -4974,6 +6239,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             zone,
             duration,
             minDuration,
+            scheduleRole,
             priority,
             energy,
             notes
@@ -5184,6 +6450,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             exportedAt: new Date().toISOString(),
             routines: state.routines,
             goals: state.goals || [],
+            inboxTasks: state.inboxTasks || [],
             logs: state.logs,
             dayMeta: state.dayMeta,
             daySnapshots: state.daySnapshots || {},
@@ -5203,7 +6470,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         });
 
         document.getElementById('copyJsonBtn').addEventListener('click', () => {
-          const text = JSON.stringify({ routines: state.routines, logs: state.logs, dayMeta: state.dayMeta, adaptHistory: state.adaptHistory }, null, 2);
+          const text = JSON.stringify({ routines: state.routines, goals: state.goals || [], inboxTasks: state.inboxTasks || [], logs: state.logs, dayMeta: state.dayMeta, adaptHistory: state.adaptHistory }, null, 2);
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text).then(() => showToast('Backup JSON copied!')).catch(() => fallbackCopy(text));
           } else {
@@ -5231,6 +6498,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               autoSnapshotIfEnabled('Before JSON Restore');
               state.routines = data.routines;
               if (Array.isArray(data.goals)) state.goals = data.goals;
+              if (Array.isArray(data.inboxTasks)) state.inboxTasks = data.inboxTasks;
               state.logs = data.logs || {};
               if (data.dayMeta && typeof data.dayMeta === 'object') state.dayMeta = data.dayMeta;
               if (data.daySnapshots && typeof data.daySnapshots === 'object') state.daySnapshots = data.daySnapshots;
@@ -5261,6 +6529,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             autoSnapshotIfEnabled('Before Reset Everything');
             state.routines = defaultRoutine();
             state.goals = [];
+            state.inboxTasks = [];
             state.logs = {};
             state.dayMeta = {};
             state.dismissedProposals = [];
@@ -5322,7 +6591,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           timerElapsedSession = 0;
           timerTargetDate = null;
           document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
-          setRoutineProgress(targetDate, timerTargetId, suggestedPct, cur.reason, undefined, elapsedMins);
+          setRoutineProgress(targetDate, timerTargetId, suggestedPct, cur.reason, undefined, elapsedMins, false, false, { actualEnd: getCurrentTimeHHMM() });
           renderAll();
           showToast(`Logged +${elapsedMins}m (${suggestedPct}% progress)`);
         });
@@ -5399,6 +6668,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           state.aiConfig.apiKey = '';
           state.aiConfig.lastAdvice = '';
           state.aiConfig.lastAdviceAt = '';
+          state.aiConfig.lastStructured = null;
           document.getElementById('byokApiKey').value = '';
           saveState();
           renderByokUI();
@@ -5425,6 +6695,46 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           saveState();
           renderByokUI();
           showToast(!apiKey ? 'API key cleared' : sessionOnly ? 'API key kept for this session only' : 'API key saved to localStorage');
+        });
+        document.getElementById('toggleByokSettingsBtn').addEventListener('click', () => {
+          state.aiConfig.settingsOpen = !state.aiConfig.settingsOpen;
+          renderByokUI();
+          refreshIcons(document.getElementById('view-adapt'));
+        });
+        document.getElementById('aiQuickFocusGroup').addEventListener('click', e => {
+          const chip = e.target.closest('[data-ai-focus]');
+          if (!chip) return;
+          state.aiConfig.quickFocus = chip.dataset.aiFocus;
+          saveState();
+          renderByokUI();
+        });
+        document.getElementById('byokContextNote').addEventListener('change', e => {
+          state.aiConfig.contextNote = e.target.value.trim();
+          saveState();
+        });
+        document.getElementById('byokAiActionsGrid').addEventListener('click', e => {
+          const dismissBtn = e.target.closest('[data-dismiss-ai-prop]');
+          if (dismissBtn) {
+            const id = dismissBtn.dataset.dismissAiProp;
+            if (!Array.isArray(state.aiConfig.dismissedAiActions)) state.aiConfig.dismissedAiActions = [];
+            if (!state.aiConfig.dismissedAiActions.includes(id)) state.aiConfig.dismissedAiActions.push(id);
+            saveState();
+            renderByokUI();
+            refreshIcons(document.getElementById('byokResponseWrap'));
+            showToast('AI suggestion dismissed');
+            return;
+          }
+          const btn = e.target.closest('[data-apply-ai-prop]');
+          if (!btn) return;
+          const prop = latestAiActionProposals.find(p => p.id === btn.dataset.applyAiProp);
+          if (!prop) return;
+          openAdaptivePreview([prop], 'Preview AI Coach Adjustment');
+          const origConfirm = pendingAdaptAction;
+          pendingAdaptAction = () => {
+            if (!Array.isArray(state.aiConfig.appliedAiActions)) state.aiConfig.appliedAiActions = [];
+            if (!state.aiConfig.appliedAiActions.includes(prop.id)) state.aiConfig.appliedAiActions.push(prop.id);
+            if (origConfirm) origConfirm();
+          };
         });
         document.getElementById('runByokAiBtn').addEventListener('click', runByokAIAnalysis);
         document.getElementById('copyByokBtn').addEventListener('click', () => {
@@ -5492,7 +6802,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
         });
         document.getElementById('downloadSampleCsvBtn').addEventListener('click', () => {
           const today = getTodayISO();
-          const csv = `date,routine,pct,energy,reason\n${today},Wake Up Hydrate & Mobility,100,Low,\n${today},Deep Focus: Coding / Main Project,55,Drain,Too long\n${today},Study Session & Practice,85,Med,`;
+          const csv = `date,routine,pct,energy,reason,interruptionCategory,interruptedMinutes,actualStart,actualEnd\n${today},Wake Up Hydrate & Mobility,100,Low,,,,06:35,07:05\n${today},Deep Focus: Coding / Main Project,80,Med,Family responsibility,external,24,07:30,09:06\n${today},Study Session & Practice,100,Med,,,,19:00,20:00`;
           const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -5685,6 +6995,91 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             renderSnapshotsUI();
             showToast('Snapshot deleted');
           }
+        });
+
+        // Quick Inbox events
+        document.getElementById('inboxForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const inp = document.getElementById('inboxTitleInput');
+          const title = inp.value.trim();
+          if (!title) return;
+          if (!Array.isArray(state.inboxTasks)) state.inboxTasks = [];
+          state.inboxTasks.unshift({
+            id: 'ib_' + Math.random().toString(36).slice(2, 8),
+            title,
+            estMins: Math.max(5, Math.min(240, Number(document.getElementById('inboxEstInput').value) || 20)),
+            priority: document.getElementById('inboxPriorityInput').value || 'Medium',
+            done: false
+          });
+          inp.value = '';
+          saveState();
+          renderInboxUI();
+          if (trackViewMode === 'timeline') renderTrackTimeline(computeAnalytics());
+          refreshIcons(document.getElementById('view-track'));
+          showToast(`Added "${title}" to Inbox`);
+        });
+        document.getElementById('inboxList').addEventListener('change', e => {
+          const id = e.target.dataset.inboxToggle;
+          if (!id) return;
+          const t = (state.inboxTasks || []).find(x => x.id === id);
+          if (!t) return;
+          t.done = !!e.target.checked;
+          saveState();
+          renderInboxUI();
+          if (trackViewMode === 'timeline') renderTrackTimeline(computeAnalytics());
+          refreshIcons(document.getElementById('view-track'));
+        });
+        document.getElementById('inboxList').addEventListener('click', e => {
+          const delBtn = e.target.closest('[data-inbox-del]');
+          if (!delBtn) return;
+          state.inboxTasks = (state.inboxTasks || []).filter(x => x.id !== delBtn.dataset.inboxDel);
+          saveState();
+          renderInboxUI();
+          if (trackViewMode === 'timeline') renderTrackTimeline(computeAnalytics());
+        });
+
+        // List | Timeline toggle
+        document.getElementById('trackViewModeGroup').addEventListener('click', e => {
+          const btn = e.target.closest('[data-track-view]');
+          if (!btn) return;
+          trackViewMode = btn.dataset.trackView;
+          renderAll();
+        });
+        document.getElementById('trackTimeline').addEventListener('click', e => {
+          const fBtn = e.target.closest('[data-timeline-focus]');
+          if (!fBtn) return;
+          const r = getRoutinesForDate(state.activeDate).find(x => x.id === fBtn.dataset.timelineFocus);
+          if (!r) return;
+          const effDur = getEffectiveDuration(r, getDayMeta(state.activeDate).dayMode || 'full');
+          clearInterval(timerInterval);
+          timerRunning = false;
+          timerElapsedSession = 0;
+          timerTargetId = r.id;
+          timerTargetDate = null;
+          timerSecondsLeft = effDur * 60;
+          document.getElementById('focusTitle').textContent = r.title;
+          document.getElementById('focusMeta').textContent = `${r.start} – ${r.end} • ${effDur}m focus timer ready`;
+          document.getElementById('timerToggleBtn').innerHTML = '<i data-lucide="play" class="w-3.5 h-3.5"></i> Start';
+          updateTimerDisplay();
+          refreshIcons();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Analyze Day | Week toggle & Send to AI Coach
+        document.getElementById('analyzeScopeGroup').addEventListener('click', e => {
+          const btn = e.target.closest('[data-analyze-scope]');
+          if (!btn) return;
+          analyzeScope = btn.dataset.analyzeScope;
+          renderWeeklyReviewCard();
+          refreshIcons(document.getElementById('weeklyReviewCard'));
+        });
+        document.getElementById('sendWeekToAiBtn').addEventListener('click', () => {
+          const w = computeWeeklyReview();
+          state.aiConfig.contextNote = `Weekly Review: ${formatMinutes(w.totalLogged)}/${formatMinutes(w.totalPlanned)} (${w.adherencePct}%), ${w.activeDays}/7 active days, ${w.shiftedWins} shifted wins, ${formatMinutes(w.totalLost)} interrupted (top: ${w.dominantCategory || 'none'}). Suggest next week's schedule adjustments.`;
+          state.aiConfig.quickFocus = w.dominantCategory === 'external' || w.dominantCategory === 'unexpected' ? 'recovery' : 'timing';
+          saveState();
+          switchTab('adapt');
+          showToast('Weekly review loaded into AI Coach — tap Ask AI Coach!');
         });
 
         // Confirm Modal
