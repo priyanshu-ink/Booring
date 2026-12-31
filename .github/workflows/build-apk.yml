@@ -42,6 +42,11 @@ jobs:
           from pathlib import Path
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text(encoding="utf-8")
+          changed = False
+          if 'xmlns:tools=' not in s:
+              s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+              changed = True
+
           perms = [
               'android.permission.POST_NOTIFICATIONS',
               'android.permission.SCHEDULE_EXACT_ALARM',
@@ -55,10 +60,30 @@ jobs:
           for perm in perms:
               if perm not in s:
                   inject += f'    <uses-permission android:name="{perm}" />\n'
+          if 'android.permission.PACKAGE_USAGE_STATS' not in s:
+              inject += '    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />\n'
+
+          if '<queries>' not in s:
+              inject += (
+                  '    <queries>\n'
+                  '        <intent>\n'
+                  '            <action android:name="android.intent.action.MAIN" />\n'
+                  '            <category android:name="android.intent.category.LAUNCHER" />\n'
+                  '        </intent>\n'
+                  '        <intent>\n'
+                  '            <action android:name="android.intent.action.MAIN" />\n'
+                  '            <category android:name="android.intent.category.HOME" />\n'
+                  '        </intent>\n'
+                  '    </queries>\n'
+              )
+
           if inject:
               s = s.replace("<application", inject + "    <application", 1)
+              changed = True
+
+          if changed:
               p.write_text(s, encoding="utf-8")
-              print("Injected permissions!")
+              print("Injected permissions & queries!")
           else:
               print("All permissions already present!")
           PY
@@ -234,8 +259,10 @@ jobs:
                   }} catch (Exception ignored) {{}}
 
                   Intent launch = new Intent(context, MainActivity.class);
+                  launch.putExtra("openTab", "track");
+                  launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                   PendingIntent pendingIntent = PendingIntent.getActivity(
-                      context, 0, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                      context, 100, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                   );
                   views.setOnClickPendingIntent(R.id.widget_root, pendingIntent);
                   manager.updateAppWidget(widgetId, views);
@@ -243,16 +270,448 @@ jobs:
           }}
           """, encoding="utf-8")
 
-          # 6. MainActivity.java with BooringWidgetBridge JS interface
+          # 5a. To-Do Widget layout & provider XML
+          (layout_dir / "booring_todo_widget.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/todo_widget_root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/booring_widget_bg"
+              android:orientation="vertical"
+              android:padding="14dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical">
+
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="TO-DO"
+                      android:textColor="#38BDF8"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:id="@+id/todo_widget_count"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="0 left"
+                      android:textColor="#9898A6"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <TextView
+                  android:id="@+id/todo_widget_list"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="8dp"
+                  android:text="All clear — tap to add tasks"
+                  android:textColor="#F4F4F6"
+                  android:textSize="12sp"
+                  android:lineSpacingExtra="3dp"
+                  android:maxLines="5"
+                  android:ellipsize="end" />
+
+              <TextView
+                  android:id="@+id/todo_widget_footer"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:text="Tap to open To-Do"
+                  android:textColor="#9898A6"
+                  android:textSize="10sp"
+                  android:singleLine="true"
+                  android:ellipsize="end" />
+          </LinearLayout>
+          """, encoding="utf-8")
+
+          (xml_dir / "booring_todo_widget_info.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="180dp"
+              android:minHeight="110dp"
+              android:targetCellWidth="3"
+              android:targetCellHeight="2"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/booring_todo_widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          """, encoding="utf-8")
+
+          # 5b. BooringTodoWidgetProvider.java
+          (pkg_dir / "BooringTodoWidgetProvider.java").write_text(f"""package {pkg};
+
+          import android.app.PendingIntent;
+          import android.appwidget.AppWidgetManager;
+          import android.appwidget.AppWidgetProvider;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.widget.RemoteViews;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class BooringTodoWidgetProvider extends AppWidgetProvider {{
+              public static final String PREFS_NAME = "BooringWidgetPrefs";
+              public static final String KEY_TODO_DATA = "todo_snapshot_json";
+
+              @Override
+              public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {{
+                  for (int appWidgetId : appWidgetIds) {{
+                      updateSingleWidget(context, appWidgetManager, appWidgetId);
+                  }}
+              }}
+
+              public static void updateAllWidgets(Context context) {{
+                  AppWidgetManager manager = AppWidgetManager.getInstance(context);
+                  ComponentName name = new ComponentName(context, BooringTodoWidgetProvider.class);
+                  int[] ids = manager.getAppWidgetIds(name);
+                  for (int id : ids) {{
+                      updateSingleWidget(context, manager, id);
+                  }}
+              }}
+
+              private static void updateSingleWidget(Context context, AppWidgetManager manager, int widgetId) {{
+                  RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.booring_todo_widget);
+                  try {{
+                      SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                      String raw = prefs.getString(KEY_TODO_DATA, "");
+                      if (raw != null && !raw.isEmpty()) {{
+                          JSONObject obj = new JSONObject(raw);
+                          int openCount = obj.optInt("openCount", 0);
+                          int doneCount = obj.optInt("doneCount", 0);
+                          JSONArray tasks = obj.optJSONArray("topTasks");
+
+                          views.setTextViewText(R.id.todo_widget_count, openCount + " left");
+                          if (tasks != null && tasks.length() > 0) {{
+                              StringBuilder sb = new StringBuilder();
+                              int limit = Math.min(tasks.length(), 4);
+                              for (int i = 0; i < limit; i++) {{
+                                  JSONObject t = tasks.optJSONObject(i);
+                                  if (t == null) continue;
+                                  String title = t.optString("title", "Task");
+                                  String pri = t.optString("priority", "Medium");
+                                  String bullet = "High".equalsIgnoreCase(pri) ? "● " : "○ ";
+                                  if (i > 0) sb.append("\\n");
+                                  sb.append(bullet).append(title);
+                              }}
+                              views.setTextViewText(R.id.todo_widget_list, sb.toString());
+                          }} else {{
+                              views.setTextViewText(R.id.todo_widget_list, "All clear — tap to add tasks");
+                          }}
+
+                          int extra = Math.max(0, openCount - 4);
+                          String footer = doneCount + " done today" + (extra > 0 ? " • +" + extra + " more" : "");
+                          views.setTextViewText(R.id.todo_widget_footer, footer);
+                      }}
+                  }} catch (Exception ignored) {{}}
+
+                  Intent launch = new Intent(context, MainActivity.class);
+                  launch.putExtra("openTab", "todos");
+                  launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent pendingIntent = PendingIntent.getActivity(
+                      context, 200, launch, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+                  views.setOnClickPendingIntent(R.id.todo_widget_root, pendingIntent);
+                  manager.updateAppWidget(widgetId, views);
+              }}
+          }}
+          """, encoding="utf-8")
+
+          # 5c. UsageStatsPlugin.java (Capacitor 6 plugin for UsageStatsManager)
+          (pkg_dir / "UsageStatsPlugin.java").write_text(f"""package {pkg};
+
+          import android.app.AppOpsManager;
+          import android.app.usage.UsageEvents;
+          import android.app.usage.UsageStatsManager;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.ApplicationInfo;
+          import android.content.pm.PackageManager;
+          import android.content.pm.ResolveInfo;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Process;
+          import android.provider.Settings;
+
+          import com.getcapacitor.JSArray;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          import java.text.SimpleDateFormat;
+          import java.util.Calendar;
+          import java.util.Date;
+          import java.util.HashMap;
+          import java.util.HashSet;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.Map;
+          import java.util.Set;
+
+          @CapacitorPlugin(name = "UsageStats")
+          public class UsageStatsPlugin extends Plugin {{
+
+              private boolean hasUsageAccess(Context ctx) {{
+                  AppOpsManager appOps = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
+                  if (appOps == null) return false;
+                  int mode;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
+                      mode = appOps.unsafeCheckOpNoThrow(
+                          AppOpsManager.OPSTR_GET_USAGE_STATS,
+                          Process.myUid(),
+                          ctx.getPackageName()
+                      );
+                  }} else {{
+                      mode = appOps.checkOpNoThrow(
+                          AppOpsManager.OPSTR_GET_USAGE_STATS,
+                          Process.myUid(),
+                          ctx.getPackageName()
+                      );
+                  }}
+                  return mode == AppOpsManager.MODE_ALLOWED;
+              }}
+
+              private Set<String> getLauncherPackages(PackageManager pm) {{
+                  Set<String> launchers = new HashSet<>();
+                  Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+                  homeIntent.addCategory(Intent.CATEGORY_HOME);
+                  List<ResolveInfo> resolved = pm.queryIntentActivities(homeIntent, 0);
+                  if (resolved != null) {{
+                      for (ResolveInfo ri : resolved) {{
+                          if (ri.activityInfo != null && ri.activityInfo.packageName != null) {{
+                              launchers.add(ri.activityInfo.packageName);
+                          }}
+                      }}
+                  }}
+                  return launchers;
+              }}
+
+              @PluginMethod
+              public void checkPermission(PluginCall call) {{
+                  JSObject res = new JSObject();
+                  res.put("granted", hasUsageAccess(getContext()));
+                  call.resolve(res);
+              }}
+
+              @PluginMethod
+              public void openUsageSettings(PluginCall call) {{
+                  Context ctx = getContext();
+                  try {{
+                      Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                      intent.setData(Uri.parse("package:" + ctx.getPackageName()));
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      ctx.startActivity(intent);
+                      JSObject res = new JSObject();
+                      res.put("opened", true);
+                      call.resolve(res);
+                  }} catch (Exception e) {{
+                      try {{
+                          Intent fallback = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                          fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(fallback);
+                          JSObject res = new JSObject();
+                          res.put("opened", true);
+                          call.resolve(res);
+                      }} catch (Exception ex) {{
+                          call.reject("Could not open Usage Access settings: " + ex.getMessage());
+                      }}
+                  }}
+              }}
+
+              @PluginMethod
+              public void getTodayUsage(PluginCall call) {{
+                  final Context ctx = getContext().getApplicationContext();
+                  if (!hasUsageAccess(ctx)) {{
+                      JSObject res = new JSObject();
+                      res.put("permissionGranted", false);
+                      res.put("rawSessions", new JSArray());
+                      res.put("eventsCount", 0);
+                      call.resolve(res);
+                      return;
+                  }}
+
+                  new Thread(() -> {{
+                      try {{
+                          Calendar cal = Calendar.getInstance();
+                          cal.set(Calendar.HOUR_OF_DAY, 0);
+                          cal.set(Calendar.MINUTE, 0);
+                          cal.set(Calendar.SECOND, 0);
+                          cal.set(Calendar.MILLISECOND, 0);
+                          long startTime = cal.getTimeInMillis();
+                          long endTime = System.currentTimeMillis();
+
+                          UsageStatsManager usm = (UsageStatsManager) ctx.getSystemService(Context.USAGE_STATS_SERVICE);
+                          if (usm == null) {{
+                              call.reject("UsageStatsManager unavailable");
+                              return;
+                          }}
+
+                          PackageManager pm = ctx.getPackageManager();
+                          Set<String> launcherPkgs = getLauncherPackages(pm);
+                          String selfPkg = ctx.getPackageName();
+                          Map<String, String> labelCache = new HashMap<>();
+
+                          UsageEvents events = usm.queryEvents(startTime, endTime);
+                          UsageEvents.Event event = new UsageEvents.Event();
+
+                          String currentPkg = null;
+                          long currentStart = 0L;
+                          int eventsCount = 0;
+
+                          JSArray rawSessions = new JSArray();
+
+                          while (events != null && events.hasNextEvent()) {{
+                              events.getNextEvent(event);
+                              eventsCount++;
+                              int type = event.getEventType();
+                              long ts = event.getTimeStamp();
+                              String eventPkg = event.getPackageName();
+
+                              if (type == UsageEvents.Event.ACTIVITY_RESUMED) {{
+                                  if (eventPkg != null && !eventPkg.equals(currentPkg)) {{
+                                      if (currentPkg != null && ts > currentStart) {{
+                                          appendSession(rawSessions, currentPkg, currentStart, ts, pm, labelCache, launcherPkgs, selfPkg);
+                                      }}
+                                      currentPkg = eventPkg;
+                                      currentStart = ts;
+                                  }}
+                              }} else if (type == UsageEvents.Event.ACTIVITY_PAUSED
+                                      || type == UsageEvents.Event.ACTIVITY_STOPPED) {{
+                                  if (currentPkg != null && currentPkg.equals(eventPkg)) {{
+                                      if (ts > currentStart) {{
+                                          appendSession(rawSessions, currentPkg, currentStart, ts, pm, labelCache, launcherPkgs, selfPkg);
+                                      }}
+                                      currentPkg = null;
+                                      currentStart = 0L;
+                                  }}
+                              }} else if (type == UsageEvents.Event.SCREEN_NON_INTERACTIVE
+                                      || type == UsageEvents.Event.KEYGUARD_SHOWN
+                                      || type == UsageEvents.Event.DEVICE_SHUTDOWN) {{
+                                  if (currentPkg != null && ts > currentStart) {{
+                                      appendSession(rawSessions, currentPkg, currentStart, ts, pm, labelCache, launcherPkgs, selfPkg);
+                                  }}
+                                  currentPkg = null;
+                                  currentStart = 0L;
+                              }}
+                          }}
+
+                          if (currentPkg != null && endTime > currentStart) {{
+                              appendSession(rawSessions, currentPkg, currentStart, endTime, pm, labelCache, launcherPkgs, selfPkg);
+                          }}
+
+                          SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+                          JSObject res = new JSObject();
+                          res.put("permissionGranted", true);
+                          res.put("date", sdf.format(new Date(startTime)));
+                          res.put("startTime", startTime);
+                          res.put("endTime", endTime);
+                          res.put("eventsCount", eventsCount);
+                          res.put("rawSessions", rawSessions);
+                          call.resolve(res);
+                      }} catch (Exception e) {{
+                          call.reject("Usage scan failed: " + e.getMessage());
+                      }}
+                  }}).start();
+              }}
+
+              private void appendSession(
+                  JSArray out,
+                  String pkgName,
+                  long startMs,
+                  long endMs,
+                  PackageManager pm,
+                  Map<String, String> labelCache,
+                  Set<String> launcherPkgs,
+                  String selfPkg
+              ) {{
+                  long durMs = endMs - startMs;
+                  if (durMs < 1000L) return;
+
+                  String appName = labelCache.get(pkgName);
+                  if (appName == null) {{
+                      try {{
+                          ApplicationInfo info = pm.getApplicationInfo(pkgName, 0);
+                          CharSequence label = pm.getApplicationLabel(info);
+                          appName = (label != null && label.length() > 0) ? label.toString() : pkgName;
+                      }} catch (Exception e) {{
+                          appName = pkgName;
+                      }}
+                      labelCache.put(pkgName, appName);
+                  }}
+
+                  JSObject obj = new JSObject();
+                  obj.put("packageName", pkgName);
+                  obj.put("appName", appName);
+                  obj.put("start", startMs);
+                  obj.put("end", endMs);
+                  obj.put("durationMs", durMs);
+                  obj.put("isSelf", pkgName.equals(selfPkg));
+                  obj.put("isLauncher", launcherPkgs.contains(pkgName));
+                  out.put(obj);
+              }}
+          }}
+          """, encoding="utf-8")
+
+          # 6. MainActivity.java with BooringWidgetBridge (Routine + To-Do) + UsageStatsPlugin + Deep-link
           (pkg_dir / "MainActivity.java").write_text(f"""package {pkg};
 
           import android.content.Context;
+          import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.os.Bundle;
           import android.webkit.JavascriptInterface;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {{
               private boolean widgetBridgeAttached = false;
+              private static volatile String pendingOpenTab = "";
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {{
+                  registerPlugin(UsageStatsPlugin.class);
+                  super.onCreate(savedInstanceState);
+                  captureOpenTab(getIntent());
+              }}
+
+              @Override
+              protected void onNewIntent(Intent intent) {{
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  captureOpenTab(intent);
+                  dispatchPendingTabToWeb();
+              }}
+
+              private void captureOpenTab(Intent intent) {{
+                  if (intent != null && intent.hasExtra("openTab")) {{
+                      String tab = intent.getStringExtra("openTab");
+                      if (tab != null && !tab.isEmpty()) {{
+                          pendingOpenTab = tab;
+                      }}
+                  }}
+              }}
+
+              private void dispatchPendingTabToWeb() {{
+                  if (pendingOpenTab == null || pendingOpenTab.isEmpty()) return;
+                  if (this.bridge != null && this.bridge.getWebView() != null) {{
+                      final String safeTab = pendingOpenTab.replaceAll("[^a-z]", "");
+                      pendingOpenTab = "";
+                      this.bridge.getWebView().post(() ->
+                          this.bridge.getWebView().evaluateJavascript(
+                              "if(window.__booringOpenTab){{window.__booringOpenTab('" + safeTab + "');}}",
+                              null
+                          )
+                      );
+                  }}
+              }}
 
               @Override
               public void onStart() {{
@@ -261,6 +720,7 @@ jobs:
                       this.bridge.getWebView().addJavascriptInterface(new WidgetBridge(this), "BooringWidgetBridge");
                       widgetBridgeAttached = true;
                   }}
+                  dispatchPendingTabToWeb();
               }}
 
               public static class WidgetBridge {{
@@ -274,6 +734,22 @@ jobs:
                       );
                       prefs.edit().putString(BooringWidgetProvider.KEY_DATA, jsonPayload).apply();
                       BooringWidgetProvider.updateAllWidgets(ctx);
+                  }}
+
+                  @JavascriptInterface
+                  public void updateTodo(String jsonPayload) {{
+                      SharedPreferences prefs = ctx.getSharedPreferences(
+                          BooringTodoWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE
+                      );
+                      prefs.edit().putString(BooringTodoWidgetProvider.KEY_TODO_DATA, jsonPayload).apply();
+                      BooringTodoWidgetProvider.updateAllWidgets(ctx);
+                  }}
+
+                  @JavascriptInterface
+                  public String consumePendingTab() {{
+                      String tab = pendingOpenTab;
+                      pendingOpenTab = "";
+                      return tab == null ? "" : tab;
                   }}
               }}
           }}
@@ -297,6 +773,21 @@ jobs:
               manifest = manifest.replace("</application>", receiver + "    </application>", 1)
               manifest_path.write_text(manifest, encoding="utf-8")
               print("Registered BooringWidgetProvider receiver!")
+          if "BooringTodoWidgetProvider" not in manifest:
+              todo_receiver = """        <receiver
+                  android:name=".BooringTodoWidgetProvider"
+                  android:exported="true">
+                  <intent-filter>
+                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                  </intent-filter>
+                  <meta-data
+                      android:name="android.appwidget.provider"
+                      android:resource="@xml/booring_todo_widget_info" />
+              </receiver>
+          """
+              manifest = manifest.replace("</application>", todo_receiver + "    </application>", 1)
+              manifest_path.write_text(manifest, encoding="utf-8")
+              print("Registered BooringTodoWidgetProvider receiver!")
           PY
 
       - name: Generate Android Launcher Icons from icon.svg
