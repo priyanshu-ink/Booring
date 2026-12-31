@@ -563,6 +563,10 @@ jobs:
                           UsageEvents events = usm.queryEvents(startTime, endTime);
                           UsageEvents.Event event = new UsageEvents.Event();
 
+                          // Track resumed activities per package so multi-activity transitions
+                          // (Instagram Reels/Stories, Google Search/Tabs, YouTube player)
+                          // and late ACTIVITY_STOPPED events never close an active session early.
+                          Map<String, Set<String>> resumedByPkg = new HashMap<>();
                           String currentPkg = null;
                           long currentStart = 0L;
                           int eventsCount = 0;
@@ -575,18 +579,37 @@ jobs:
                               int type = event.getEventType();
                               long ts = event.getTimeStamp();
                               String eventPkg = event.getPackageName();
+                              String eventCls = event.getClassName() != null ? event.getClassName() : "";
 
-                              if (type == UsageEvents.Event.ACTIVITY_RESUMED) {{
-                                  if (eventPkg != null && !eventPkg.equals(currentPkg)) {{
-                                      if (currentPkg != null && ts > currentStart) {{
+                              if (type == UsageEvents.Event.ACTIVITY_RESUMED && eventPkg != null) {{
+                                  Set<String> activeClasses = resumedByPkg.get(eventPkg);
+                                  if (activeClasses == null) {{
+                                      activeClasses = new HashSet<>();
+                                      resumedByPkg.put(eventPkg, activeClasses);
+                                  }}
+                                  activeClasses.add(eventCls);
+
+                                  if (currentPkg == null) {{
+                                      currentPkg = eventPkg;
+                                      currentStart = ts;
+                                  }} else if (!eventPkg.equals(currentPkg)) {{
+                                      if (ts > currentStart) {{
                                           appendSession(rawSessions, currentPkg, currentStart, ts, pm, labelCache, launcherPkgs, selfPkg);
                                       }}
+                                      resumedByPkg.remove(currentPkg);
                                       currentPkg = eventPkg;
                                       currentStart = ts;
                                   }}
-                              }} else if (type == UsageEvents.Event.ACTIVITY_PAUSED
-                                      || type == UsageEvents.Event.ACTIVITY_STOPPED) {{
-                                  if (currentPkg != null && currentPkg.equals(eventPkg)) {{
+                              }} else if ((type == UsageEvents.Event.ACTIVITY_PAUSED
+                                      || type == UsageEvents.Event.ACTIVITY_STOPPED) && eventPkg != null) {{
+                                  Set<String> activeClasses = resumedByPkg.get(eventPkg);
+                                  if (activeClasses != null) {{
+                                      activeClasses.remove(eventCls);
+                                      if (activeClasses.isEmpty()) {{
+                                          resumedByPkg.remove(eventPkg);
+                                      }}
+                                  }}
+                                  if (currentPkg != null && currentPkg.equals(eventPkg) && !resumedByPkg.containsKey(eventPkg)) {{
                                       if (ts > currentStart) {{
                                           appendSession(rawSessions, currentPkg, currentStart, ts, pm, labelCache, launcherPkgs, selfPkg);
                                       }}
@@ -599,6 +622,7 @@ jobs:
                                   if (currentPkg != null && ts > currentStart) {{
                                       appendSession(rawSessions, currentPkg, currentStart, ts, pm, labelCache, launcherPkgs, selfPkg);
                                   }}
+                                  resumedByPkg.clear();
                                   currentPkg = null;
                                   currentStart = 0L;
                               }}
@@ -703,11 +727,14 @@ jobs:
                   if (pendingOpenTab == null || pendingOpenTab.isEmpty()) return;
                   if (this.bridge != null && this.bridge.getWebView() != null) {{
                       final String safeTab = pendingOpenTab.replaceAll("[^a-z]", "");
-                      pendingOpenTab = "";
                       this.bridge.getWebView().post(() ->
                           this.bridge.getWebView().evaluateJavascript(
-                              "if(window.__booringOpenTab){{window.__booringOpenTab('" + safeTab + "');}}",
-                              null
+                              "(function(){{if(window.__booringOpenTab){{window.__booringOpenTab('" + safeTab + "');return 'ok';}}return 'pending';}})()",
+                              val -> {{
+                                  if ("\\\"ok\\\"".equals(val)) {{
+                                      pendingOpenTab = "";
+                                  }}
+                              }}
                           )
                       );
                   }}
