@@ -209,22 +209,23 @@
         </div>
       </div>
 
-      <!-- Desktop Tabs -->
+      <!-- Desktop Tabs (Option A: 4 Core + More Sheet) -->
       <nav class="hidden md:flex items-center gap-1 p-1 rounded-xl bg-black/25 border border-[var(--border-subtle)]" aria-label="Primary navigation">
-        <button data-tab="track" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
-          <i data-lucide="check-circle-2" class="w-4 h-4"></i> Track
+        <button data-tab="track" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i> Routine
         </button>
-        <button data-tab="build" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
-          <i data-lucide="calendar-plus" class="w-4 h-4"></i> Build
+        <button data-tab="todos" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="list-todo" class="w-4 h-4"></i> To-Do
+          <span id="todoBadgeDesktop" class="hidden ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500 text-black tabular-nums">0</span>
         </button>
-        <button data-tab="goals" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
-          <i data-lucide="target" class="w-4 h-4"></i> Goals
+        <button data-tab="daylog" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
+          <i data-lucide="notebook-pen" class="w-4 h-4"></i> Day Log
         </button>
-        <button data-tab="analyze" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
+        <button data-tab="analyze" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analyze
         </button>
-        <button data-tab="adapt" class="nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition">
-          <i data-lucide="sparkles" class="w-4 h-4"></i> AI Adapt
+        <button id="openMoreDesktopBtn" type="button" class="nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5 transition">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i> More
           <span id="adaptBadgeDesktop" class="hidden ml-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-black tabular-nums">0</span>
         </button>
       </nav>
@@ -482,29 +483,28 @@
         </div>
       </div>
 
-      <!-- Quick Inbox (One-Off Tasks & Unexpected Errands) -->
-      <div class="glass-card rounded-2xl p-4 space-y-3 border border-sky-500/20">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-bold flex items-center gap-1.5">
-            <i data-lucide="inbox" class="w-4 h-4 text-sky-400"></i>
-            <span>Quick Inbox</span>
-            <span id="inboxCountBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-sky-500/30 bg-sky-500/10 text-sky-300 tabular-nums">0 open</span>
+      <!-- Clean Shortcut Strip to Dedicated To-Do & Day Log Pages -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" id="trackGoTodosBtn" class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-left hover:border-sky-500/40 transition border border-sky-500/20">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="list-todo" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <div class="min-w-0">
+              <div class="text-xs font-bold">Daily To-Do List</div>
+              <div id="trackTodoSummary" class="text-[11px] text-[var(--text-muted)] truncate tabular-nums">0 open tasks today</div>
+            </div>
           </div>
-          <span class="text-[11px] text-[var(--text-muted)]">One-off errands &amp; tasks — keep recurring routines clean.</span>
-        </div>
-        <form id="inboxForm" class="flex flex-wrap sm:flex-nowrap gap-2">
-          <input id="inboxTitleInput" type="text" placeholder="Add a quick task (e.g. Call uncle, Submit form, Buy notebook)..." class="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
-          <input id="inboxEstInput" type="number" min="5" max="240" step="5" value="20" title="Estimated minutes" class="w-16 px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none tabular-nums" />
-          <select id="inboxPriorityInput" class="px-2.5 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none">
-            <option value="High">High</option>
-            <option value="Medium" selected>Med</option>
-            <option value="Low">Low</option>
-          </select>
-          <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold shrink-0 flex items-center gap-1 transition">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add
-          </button>
-        </form>
-        <div id="inboxList" class="space-y-1.5"></div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-[var(--text-muted)] shrink-0"></i>
+        </button>
+        <button type="button" id="trackGoDayLogBtn" class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-left hover:border-amber-500/40 transition border border-amber-500/20">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="notebook-pen" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <div class="min-w-0">
+              <div class="text-xs font-bold">Manual Day Log</div>
+              <div id="trackDayLogSummary" class="text-[11px] text-[var(--text-muted)] truncate tabular-nums">Planned vs actual timeline</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-[var(--text-muted)] shrink-0"></i>
+        </button>
       </div>
 
       <!-- Filter Pills + List | Timeline Toggle -->
@@ -532,6 +532,292 @@
 
       <!-- Visual Day Timeline (Planned vs Actual + Open Gaps) -->
       <div id="trackTimeline" class="hidden space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== VIEW: TO-DO (DEDICATED DAILY TASKS PAGE) ==================== -->
+    <section id="view-todos" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="list-todo" class="w-5 h-5 text-sky-400"></i> Daily To-Do List
+          </h2>
+          <p class="text-xs text-[var(--text-muted)]">Keep one-off tasks, errands, and deadlines separate from recurring routines. Synced to your Android To-Do widget.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="todoCarryOverBtn" type="button" class="px-3 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="corner-down-right" class="w-3.5 h-3.5"></i> Pull Overdue to Today
+          </button>
+        </div>
+      </div>
+
+      <!-- To-Do KPI Strip -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Open Today</div>
+          <div id="todoKpiOpen" class="text-xl sm:text-2xl font-bold mt-1 text-sky-400 tabular-nums">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Done Today</div>
+          <div id="todoKpiDone" class="text-xl sm:text-2xl font-bold mt-1 text-emerald-400 tabular-nums">0</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Est. Time Left</div>
+          <div id="todoKpiMins" class="text-xl sm:text-2xl font-bold mt-1 text-amber-400 tabular-nums">0m</div>
+        </div>
+      </div>
+
+      <!-- Add / Edit To-Do Form -->
+      <form id="todoForm" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border border-sky-500/20">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-sky-400"></i>
+            <span id="todoFormHeading">Add Task</span>
+          </div>
+          <span id="todoFormDateLabel" class="text-[11px] text-[var(--text-muted)] tabular-nums"></span>
+        </div>
+        <input type="hidden" id="editTodoId" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <input id="todoTitleInput" type="text" required placeholder="What needs to get done? (e.g., Submit assignment, Buy groceries, Call Rahul)" class="sm:col-span-5 px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs sm:text-sm outline-none focus:border-sky-400/60" />
+          <input id="todoDateInput" type="date" class="sm:col-span-2 px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60 tabular-nums" />
+          <select id="todoPriorityInput" class="sm:col-span-2 px-2.5 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none">
+            <option value="High">High</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="Low">Low</option>
+          </select>
+          <input id="todoEstInput" type="number" min="5" max="360" step="5" value="20" title="Estimated minutes" class="sm:col-span-1 px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none tabular-nums" />
+          <button type="submit" id="saveTodoBtn" class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold flex items-center justify-center gap-1 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+          <input id="todoTagInput" type="text" placeholder="Optional tag (e.g., Study, Errand, Work)" class="sm:col-span-4 px-3 py-1.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+          <input id="todoNoteInput" type="text" placeholder="Optional note or link" class="sm:col-span-6 px-3 py-1.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-sky-400/60" />
+          <button type="button" id="cancelTodoEditBtn" class="hidden sm:col-span-2 px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 text-xs font-semibold">Cancel</button>
+        </div>
+      </form>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="todoFilterGroup">
+          <button type="button" data-todo-filter="today" class="todo-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Active Day</button>
+          <button type="button" data-todo-filter="open" class="todo-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">All Open</button>
+          <button type="button" data-todo-filter="done" class="todo-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">Completed</button>
+          <button type="button" data-todo-filter="all" class="todo-filter px-3 py-1.5 rounded-full text-xs font-semibold transition">All</button>
+        </div>
+        <button id="clearCompletedTodosBtn" type="button" class="text-[11px] text-rose-400 hover:underline">Clear completed</button>
+      </div>
+
+      <!-- To-Do List -->
+      <div id="todosList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== VIEW: DAY LOG (PLANNED VS ACTUAL MANUAL DIARY) ==================== -->
+    <section id="view-daylog" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="notebook-pen" class="w-5 h-5 text-amber-400"></i> Day Log — Planned vs Actual
+          </h2>
+          <p class="text-xs text-[var(--text-muted)]">Manually log what you actually did and when, side by side with what you planned for the day. Saved in IndexedDB.</p>
+        </div>
+        <span id="dayLogStorageBadge" class="self-start sm:self-auto text-[10px] font-semibold px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">IndexedDB Ready</span>
+      </div>
+
+      <!-- Day Log KPI Strip -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Planned Time</div>
+          <div id="dayLogPlannedTotal" class="text-xl sm:text-2xl font-bold mt-1 text-amber-400 tabular-nums">0m</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Actual Logged</div>
+          <div id="dayLogActualTotal" class="text-xl sm:text-2xl font-bold mt-1 text-emerald-400 tabular-nums">0m</div>
+        </div>
+        <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+          <div class="text-[11px] text-[var(--text-muted)] font-medium">Entries</div>
+          <div id="dayLogEntryCount" class="text-xl sm:text-2xl font-bold mt-1 text-sky-400 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <!-- Quick Manual Entry Form -->
+      <form id="dayLogForm" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-500/20">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-bold flex items-center gap-2">
+            <i data-lucide="clock-plus" class="w-4 h-4 text-amber-400"></i>
+            <span id="dayLogFormHeading">Log Time Block</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="dayLogQuickNowBtn" class="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-[11px] font-semibold text-sky-300">Set End = Now</button>
+            <button type="button" id="dayLogCopyPlanBtn" class="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-[11px] font-semibold text-amber-300">Pull Routine Plan</button>
+          </div>
+        </div>
+        <input type="hidden" id="editDayLogId" value="" />
+        <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] text-[var(--text-muted)] mb-1">Start</label>
+            <input id="dayLogStartInput" type="time" required value="09:00" class="w-full px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60 tabular-nums" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[10px] text-[var(--text-muted)] mb-1">End</label>
+            <input id="dayLogEndInput" type="time" required value="10:00" class="w-full px-2.5 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60 tabular-nums" />
+          </div>
+          <div class="col-span-2 sm:col-span-5">
+            <label class="block text-[10px] text-[var(--text-muted)] mb-1">What happened / activity *</label>
+            <input id="dayLogTitleInput" type="text" required placeholder="e.g., Studied BCS-012, Guests visited, Evening walk" class="w-full px-3 py-2 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60" />
+          </div>
+          <div class="col-span-2 sm:col-span-3">
+            <label class="block text-[10px] text-[var(--text-muted)] mb-1">Entry Type</label>
+            <select id="dayLogTypeInput" class="w-full px-2.5 py-2 rounded-xl bg-[var(--bg-card-solid)] border border-[var(--border-subtle)] text-xs outline-none">
+              <option value="actual">Actual (Did this)</option>
+              <option value="planned">Planned (Extra plan)</option>
+              <option value="unplanned">Unplanned / Interruption</option>
+              <option value="break">Break / Rest</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+          <input id="dayLogNoteInput" type="text" placeholder="Optional note (e.g., focused well, distracted by phone, shifted from morning)" class="flex-1 px-3 py-1.5 rounded-xl bg-black/25 border border-[var(--border-subtle)] text-xs outline-none focus:border-amber-400/60" />
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" id="cancelDayLogEditBtn" class="hidden px-3 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 text-xs font-semibold">Cancel</button>
+            <button type="submit" id="saveDayLogBtn" class="px-4 py-2 rounded-xl bg-honey-500 hover:bg-honey-400 text-black text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Save Entry
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Planned vs Actual Two-Column Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: What Was Planned -->
+        <div class="lg:col-span-5 glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold flex items-center gap-1.5 text-amber-400">
+              <i data-lucide="calendar-check-2" class="w-4 h-4"></i> Planned for This Day
+            </h3>
+            <span id="dayLogPlanCount" class="text-[10px] text-[var(--text-muted)] tabular-nums">0 items</span>
+          </div>
+          <div id="dayLogPlannedList" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Right: What Actually Happened -->
+        <div class="lg:col-span-7 glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold flex items-center gap-1.5 text-emerald-400">
+              <i data-lucide="clock-4" class="w-4 h-4"></i> Actual Timeline
+            </h3>
+            <span id="dayLogActualMeta" class="text-[10px] text-[var(--text-muted)] tabular-nums">Chronological</span>
+          </div>
+          <div id="dayLogActualList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PHONE USAGE (DEDICATED APK USAGE SCANNER) ==================== -->
+    <section id="view-usage" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold flex items-center gap-2">
+            <i data-lucide="smartphone" class="w-5 h-5 text-sky-400"></i> Phone Usage Scanner
+            <span id="usageStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-zinc-500/30 bg-zinc-500/15 text-zinc-400">Checking...</span>
+          </h2>
+          <p id="usageStatusHint" class="text-xs text-[var(--text-muted)]">Reads today&#39;s sessions from 12:00 AM via Android UsageStatsManager. Runs only inside the Android APK.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="usageOpenSettingsBtn" type="button" class="hidden px-3 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-xs font-semibold items-center gap-1.5 transition">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i> Usage Settings
+          </button>
+          <button id="usageScanBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <i data-lucide="scan-line" class="w-4 h-4"></i> Scan Today
+          </button>
+        </div>
+      </div>
+
+      <!-- Filters & Save Controls -->
+      <div class="glass-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center gap-4 text-[var(--text-muted)]">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="usageHideLauncher" type="checkbox" class="accent-sky-400" checked />
+            <span>Hide launcher</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input id="usageHideSelf" type="checkbox" class="accent-sky-400" checked />
+            <span>Hide Booring</span>
+          </label>
+          <span class="text-[11px] text-[var(--text-muted)]">Gaps &le; 30s auto-merge</span>
+        </div>
+        <button id="usageSaveSnapshotBtn" type="button" disabled class="px-3 py-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold opacity-40 cursor-not-allowed transition inline-flex items-center gap-1.5">
+          <i data-lucide="database" class="w-3.5 h-3.5"></i> Save Today to History
+        </button>
+      </div>
+
+      <div id="usageErrorBox" class="hidden rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-300"></div>
+
+      <!-- Scan Report -->
+      <div id="usageReportArea" class="hidden space-y-5">
+        <div class="grid grid-cols-3 gap-3 text-xs">
+          <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+            <div class="text-[11px] text-[var(--text-muted)] font-medium">Total Screen Time</div>
+            <div id="usageTotalTime" class="text-xl sm:text-2xl font-bold text-sky-400 tabular-nums mt-1">0m</div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 sm:p-4">
+            <div class="text-[11px] text-[var(--text-muted)] font-medium">Sessions</div>
+            <div id="usageSessionCount" class="text-xl sm:text-2xl font-bold text-amber-400 tabular-nums mt-1">0</div>
+            <div id="usageSessionSub" class="text-[10px] text-[var(--text-muted)] tabular-nums truncate"></div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 sm:p-4 min-w-0">
+            <div class="text-[11px] text-[var(--text-muted)] font-medium">Top App</div>
+            <div id="usageTopAppName" class="text-sm sm:text-lg font-bold text-emerald-400 truncate mt-1.5">—</div>
+            <div id="usageTopAppTime" class="text-[10px] text-[var(--text-muted)] tabular-nums"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold">Top Apps</span>
+              <span id="usageAppsMeta" class="text-[10px] text-[var(--text-muted)] tabular-nums"></span>
+            </div>
+            <div id="usageTopAppsList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold">Session Timeline</span>
+              <div class="flex items-center p-0.5 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-[10px]">
+                <button type="button" data-usage-sort="desc" class="usage-sort-btn px-2 py-0.5 rounded font-semibold bg-sky-500 text-black">Latest</button>
+                <button type="button" data-usage-sort="asc" class="usage-sort-btn px-2 py-0.5 rounded font-semibold text-[var(--text-muted)]">12 AM →</button>
+              </div>
+            </div>
+            <div id="usageTimelineList" class="space-y-1.5 max-h-96 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Routine Block Overlap Check -->
+        <div class="glass-card rounded-2xl p-4 space-y-3 border border-amber-500/20">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold flex items-center gap-1.5">
+              <i data-lucide="radar" class="w-4 h-4 text-amber-400"></i> Usage During Routine Blocks
+            </h3>
+            <span class="text-[10px] text-[var(--text-muted)]">Time-wise blocks</span>
+          </div>
+          <div id="usageRoutineOverlapList" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Saved Usage History (IndexedDB) -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-bold flex items-center gap-1.5">
+            <i data-lucide="history" class="w-4 h-4 text-emerald-400"></i> Saved Daily History (IndexedDB)
+          </h3>
+          <span id="usageHistoryCount" class="text-[10px] text-[var(--text-muted)] tabular-nums">0 day(s)</span>
+        </div>
+        <div id="usageHistoryList" class="space-y-2 text-xs"></div>
+      </div>
+
+      <p class="text-[11px] text-[var(--text-muted)] px-1">
+        Note: Totals may differ slightly from Android Digital Wellbeing due to launcher, split-screen, or system overlay events. Compare numbers for a few days to calibrate.
+      </p>
     </section>
 
     <!-- ==================== VIEW 2: BUILD (ROUTINE EDITOR) ==================== -->
@@ -1068,29 +1354,30 @@
     </footer>
   </main>
 
-  <!-- Mobile Bottom Dock -->
+  <!-- Mobile Bottom Dock (Option A: Routine | To-Do | Day Log | Analyze | More) -->
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-card border-x-0 border-b-0 px-2 pt-1.5 pb-2" aria-label="Mobile navigation">
     <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
       <button data-tab="track" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
         <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-        <span>Track</span>
+        <span>Routine</span>
       </button>
-      <button data-tab="build" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
-        <i data-lucide="calendar-plus" class="w-5 h-5"></i>
-        <span>Build</span>
+      <button data-tab="todos" class="mobile-tab relative flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="list-todo" class="w-5 h-5"></i>
+        <span>To-Do</span>
+        <span id="todoBadgeMobile" class="hidden absolute top-1 right-3 min-w-[16px] h-4 px-1 rounded-full bg-sky-500 text-black text-[9px] font-bold flex items-center justify-center tabular-nums">0</span>
       </button>
-      <button data-tab="goals" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
-        <i data-lucide="target" class="w-5 h-5"></i>
-        <span>Goals</span>
+      <button data-tab="daylog" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
+        <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+        <span>Day Log</span>
       </button>
       <button data-tab="analyze" class="mobile-tab flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
         <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
         <span>Analyze</span>
       </button>
-      <button data-tab="adapt" class="mobile-tab relative flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition">
-        <i data-lucide="sparkles" class="w-5 h-5"></i>
-        <span>AI Adapt</span>
-        <span id="adaptBadgeMobile" class="hidden absolute top-1 right-4 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-black text-[9px] font-bold flex items-center justify-center tabular-nums">0</span>
+      <button id="openMoreMobileBtn" type="button" class="mobile-tab relative flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold text-[var(--text-muted)] transition">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span>More</span>
+        <span id="adaptBadgeMobile" class="hidden absolute top-1 right-3 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-black text-[9px] font-bold flex items-center justify-center tabular-nums">0</span>
       </button>
     </div>
   </nav>
@@ -1439,6 +1726,51 @@ Evening | 30m | Language Practice</pre>
 
       <div class="flex justify-end pt-2 border-t border-[var(--border-subtle)] shrink-0">
         <button id="doneSettingsBtn" type="button" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- More Navigation Sheet (Secondary Pages) -->
+  <div id="moreMenuModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-card rounded-t-3xl sm:rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl border border-[var(--border-subtle)]">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">More Pages</h3>
+          <p class="text-[11px] text-[var(--text-muted)]">Keep every workspace clean and separated.</p>
+        </div>
+        <button id="closeMoreMenuBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10" aria-label="Close menu">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs">
+        <button type="button" data-more-tab="build" class="more-menu-item glass-card rounded-2xl p-3.5 text-left hover:border-amber-500/40 transition space-y-1.5">
+          <i data-lucide="calendar-plus" class="w-5 h-5 text-amber-400"></i>
+          <div class="font-bold">Build Routine</div>
+          <div class="text-[10px] text-[var(--text-muted)]">Edit blocks &amp; conflicts</div>
+        </button>
+        <button type="button" data-more-tab="goals" class="more-menu-item glass-card rounded-2xl p-3.5 text-left hover:border-emerald-500/40 transition space-y-1.5">
+          <i data-lucide="target" class="w-5 h-5 text-emerald-400"></i>
+          <div class="font-bold">Goals</div>
+          <div class="text-[10px] text-[var(--text-muted)]">Short, Year &amp; Life goals</div>
+        </button>
+        <button type="button" data-more-tab="usage" class="more-menu-item glass-card rounded-2xl p-3.5 text-left hover:border-sky-500/40 transition space-y-1.5">
+          <i data-lucide="smartphone" class="w-5 h-5 text-sky-400"></i>
+          <div class="font-bold">Phone Usage</div>
+          <div class="text-[10px] text-[var(--text-muted)]">APK screen time scanner</div>
+        </button>
+        <button type="button" data-more-tab="adapt" class="more-menu-item glass-card rounded-2xl p-3.5 text-left hover:border-purple-500/40 transition space-y-1.5 relative">
+          <i data-lucide="sparkles" class="w-5 h-5 text-purple-300"></i>
+          <div class="font-bold flex items-center gap-1.5">AI Adapt <span id="adaptBadgeMore" class="hidden text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-black tabular-nums">0</span></div>
+          <div class="text-[10px] text-[var(--text-muted)]">Smart coach &amp; buffers</div>
+        </button>
+      </div>
+      <div class="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2 text-xs">
+        <button type="button" id="moreOpenSettingsBtn" class="flex-1 px-3 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 font-semibold flex items-center justify-center gap-1.5">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i> Settings
+        </button>
+        <button type="button" id="moreOpenBackupBtn" class="flex-1 px-3 py-2 rounded-xl border border-[var(--border-subtle)] hover:bg-white/10 font-semibold flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Backup
+        </button>
       </div>
     </div>
   </div>
@@ -1923,7 +2255,8 @@ Evening | 30m | Language Practice</pre>
       let doughnutChart = null;
       let lineChart = null;
       let interruptionChart = null;
-      let dirtyTabs = { track: true, build: true, goals: true, analyze: true, adapt: true };
+      let dirtyTabs = { track: true, todos: true, daylog: true, usage: true, build: true, goals: true, analyze: true, adapt: true };
+      let todoFilter = 'today';
       let goalFilter = 'all';
       let trackViewMode = 'list';
       let analyzeScope = 'day';
@@ -2061,6 +2394,29 @@ Evening | 30m | Language Practice</pre>
           localStorage.setItem('booring_widget_snapshot', JSON.stringify(payload));
           if (window.BooringWidgetBridge && typeof window.BooringWidgetBridge.update === 'function') {
             window.BooringWidgetBridge.update(JSON.stringify(payload));
+          }
+
+          // Sync To-Do Android Widget
+          const allTodos = getNormalizedTodos();
+          const todayTodos = allTodos.filter(t => t.dueDate === today || (!t.done && t.dueDate < today));
+          const openTodos = todayTodos.filter(t => !t.done);
+          const doneTodos = todayTodos.filter(t => t.done);
+          const priRank = { High: 0, Medium: 1, Low: 2 };
+          const sortedOpen = [...openTodos].sort((a, b) => (priRank[a.priority] ?? 1) - (priRank[b.priority] ?? 1));
+          const todoPayload = {
+            date: today,
+            updatedAt: new Date().toISOString(),
+            openCount: openTodos.length,
+            doneCount: doneTodos.length,
+            topTasks: sortedOpen.slice(0, 5).map(t => ({
+              title: t.title,
+              priority: t.priority || 'Medium',
+              estMins: t.estMins || 20
+            }))
+          };
+          localStorage.setItem('booring_todo_widget_snapshot', JSON.stringify(todoPayload));
+          if (window.BooringWidgetBridge && typeof window.BooringWidgetBridge.updateTodo === 'function') {
+            window.BooringWidgetBridge.updateTodo(JSON.stringify(todoPayload));
           }
         } catch (e) {}
       }
@@ -2395,7 +2751,716 @@ Evening | 30m | Language Practice</pre>
         }
       }
 
-      function showStorageError(msg) {
+      // ===== Hybrid Storage: IndexedDB (booring_db_v1) for Day Logs & Usage History =====
+      const BOORING_IDB_NAME = 'booring_db_v1';
+      const BOORING_IDB_VERSION = 1;
+      let _idbPromise = null;
+      let idbAvailable = typeof indexedDB !== 'undefined';
+      const dayLogCache = {};
+      let usageHistoryCache = [];
+
+      function openBooringDB() {
+        if (!idbAvailable) return Promise.resolve(null);
+        if (_idbPromise) return _idbPromise;
+        _idbPromise = new Promise((resolve) => {
+          try {
+            const req = indexedDB.open(BOORING_IDB_NAME, BOORING_IDB_VERSION);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains('dayLogs')) {
+                db.createObjectStore('dayLogs', { keyPath: 'date' });
+              }
+              if (!db.objectStoreNames.contains('usageHistory')) {
+                db.createObjectStore('usageHistory', { keyPath: 'date' });
+              }
+            };
+            req.onsuccess = (ev) => resolve(ev.target.result);
+            req.onerror = () => { idbAvailable = false; resolve(null); };
+          } catch (e) {
+            idbAvailable = false;
+            resolve(null);
+          }
+        });
+        return _idbPromise;
+      }
+
+      async function idbGet(storeName, key) {
+        const db = await openBooringDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        });
+      }
+
+      async function idbPut(storeName, value) {
+        const db = await openBooringDB();
+        if (!db) return false;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).put(value);
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          } catch (e) { resolve(false); }
+        });
+      }
+
+      async function idbGetAll(storeName) {
+        const db = await openBooringDB();
+        if (!db) return [];
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+            req.onerror = () => resolve([]);
+          } catch (e) { resolve([]); }
+        });
+      }
+
+      // ===== Dedicated To-Do Engine (migrates legacy state.inboxTasks seamlessly) =====
+      function getNormalizedTodos() {
+        if (!Array.isArray(state.inboxTasks)) state.inboxTasks = [];
+        const today = getTodayISO();
+        let migrated = false;
+        state.inboxTasks.forEach(t => {
+          if (!t.dueDate) { t.dueDate = today; migrated = true; }
+          if (!t.priority) { t.priority = 'Medium'; migrated = true; }
+          if (!t.estMins) { t.estMins = 20; migrated = true; }
+          if (t.tag === undefined) { t.tag = ''; migrated = true; }
+          if (t.note === undefined) { t.note = ''; migrated = true; }
+        });
+        if (migrated) saveStateDebounced();
+        return state.inboxTasks;
+      }
+
+      function syncTodoBadges() {
+        const today = getTodayISO();
+        const openCount = getNormalizedTodos().filter(t => !t.done && (t.dueDate === today || t.dueDate < today)).length;
+        ['todoBadgeDesktop', 'todoBadgeMobile'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (openCount > 0) {
+            el.textContent = String(openCount);
+            el.classList.remove('hidden');
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+      }
+
+      function resetTodoForm() {
+        document.getElementById('editTodoId').value = '';
+        document.getElementById('todoTitleInput').value = '';
+        document.getElementById('todoDateInput').value = state.activeDate || getTodayISO();
+        document.getElementById('todoPriorityInput').value = 'Medium';
+        document.getElementById('todoEstInput').value = '20';
+        document.getElementById('todoTagInput').value = '';
+        document.getElementById('todoNoteInput').value = '';
+        document.getElementById('todoFormHeading').textContent = 'Add Task';
+        document.getElementById('saveTodoBtn').innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Add';
+        document.getElementById('cancelTodoEditBtn').classList.add('hidden');
+        refreshIcons(document.getElementById('todoForm'));
+      }
+
+      function renderTodosView() {
+        const all = getNormalizedTodos();
+        const activeDate = state.activeDate;
+        const today = getTodayISO();
+
+        const activeDayItems = all.filter(t => t.dueDate === activeDate || (activeDate === today && !t.done && t.dueDate < today));
+        const openToday = activeDayItems.filter(t => !t.done);
+        const doneToday = activeDayItems.filter(t => t.done);
+        const estLeft = openToday.reduce((s, t) => s + (Number(t.estMins) || 0), 0);
+
+        document.getElementById('todoKpiOpen').textContent = String(openToday.length);
+        document.getElementById('todoKpiDone').textContent = String(doneToday.length);
+        document.getElementById('todoKpiMins').textContent = formatMinutes(estLeft);
+        document.getElementById('todoFormDateLabel').textContent = `Active date: ${activeDate}`;
+        const dateInp = document.getElementById('todoDateInput');
+        if (dateInp && !document.getElementById('editTodoId').value && document.activeElement !== dateInp) {
+          dateInp.value = activeDate;
+        }
+
+        document.querySelectorAll('.todo-filter').forEach(btn => {
+          const active = btn.dataset.todoFilter === todoFilter;
+          btn.className = `todo-filter px-3 py-1.5 rounded-full text-xs font-semibold transition border ${
+            active ? 'bg-sky-500 text-black border-sky-400' : 'glass-card text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-[var(--text-main)]'
+          }`;
+        });
+
+        let filtered = all;
+        if (todoFilter === 'today') filtered = activeDayItems;
+        else if (todoFilter === 'open') filtered = all.filter(t => !t.done);
+        else if (todoFilter === 'done') filtered = all.filter(t => t.done);
+
+        const priRank = { High: 0, Medium: 1, Low: 2 };
+        filtered = [...filtered].sort((a, b) => {
+          if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+          if ((a.dueDate || '') !== (b.dueDate || '')) return (a.dueDate || '').localeCompare(b.dueDate || '');
+          return (priRank[a.priority] ?? 1) - (priRank[b.priority] ?? 1);
+        });
+
+        const listEl = document.getElementById('todosList');
+        if (!filtered.length) {
+          listEl.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-xs text-[var(--text-muted)]">No tasks in this view. Add a task above to populate both your list and Android To-Do widget.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(t => {
+          const isOverdue = !t.done && t.dueDate && t.dueDate < today;
+          const pCls = t.priority === 'High'
+            ? 'text-rose-300 border-rose-500/35 bg-rose-500/15'
+            : t.priority === 'Low'
+              ? 'text-zinc-400 border-zinc-500/30 bg-zinc-500/15'
+              : 'text-amber-300 border-amber-500/35 bg-amber-500/15';
+          return `
+            <div class="glass-card rounded-2xl p-3.5 flex items-start justify-between gap-3 ${isOverdue ? 'border-rose-500/35' : ''}">
+              <label class="flex items-start gap-2.5 min-w-0 flex-1 cursor-pointer">
+                <input type="checkbox" data-todo-toggle="${escapeHtml(t.id)}" ${t.done ? 'checked' : ''} class="mt-0.5 accent-sky-400 w-4 h-4 shrink-0" />
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-sm font-semibold ${t.done ? 'line-through text-[var(--text-muted)]' : ''}">${escapeHtml(t.title)}</span>
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${pCls}">${escapeHtml(t.priority || 'Medium')}</span>
+                    ${t.tag ? `<span class="text-[10px] px-1.5 py-0.5 rounded border border-sky-500/25 bg-sky-500/10 text-sky-300">${escapeHtml(t.tag)}</span>` : ''}
+                    ${isOverdue ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Overdue</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-2 tabular-nums">
+                    <span>${escapeHtml(t.dueDate || today)}</span>
+                    <span>•</span>
+                    <span>${Number(t.estMins) || 20}m</span>
+                    ${t.note ? `<span>• ${escapeHtml(t.note)}</span>` : ''}
+                  </div>
+                </div>
+              </label>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-todo-edit="${escapeHtml(t.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-amber-400" title="Edit task" aria-label="Edit task">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" data-todo-del="${escapeHtml(t.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-rose-500/20 text-rose-400" title="Delete task" aria-label="Delete task">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ===== Manual Day Log Engine (Planned vs Actual — IndexedDB + localStorage fallback) =====
+      const DAY_LOG_TYPES = {
+        actual: { label: 'Actual', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', border: '#34d399' },
+        planned: { label: 'Planned', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/35', border: '#f5a623' },
+        unplanned: { label: 'Unplanned', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/35', border: '#c084fc' },
+        break: { label: 'Break', cls: 'bg-sky-500/15 text-sky-300 border-sky-500/35', border: '#38bdf8' }
+      };
+
+      async function loadDayLogEntries(dateStr) {
+        if (dayLogCache[dateStr]) return dayLogCache[dateStr];
+        const rec = await idbGet('dayLogs', dateStr);
+        if (rec && Array.isArray(rec.entries)) {
+          dayLogCache[dateStr] = rec.entries;
+        } else {
+          try {
+            const raw = localStorage.getItem('booring_daylog_' + dateStr);
+            dayLogCache[dateStr] = raw ? JSON.parse(raw) : [];
+          } catch (e) {
+            dayLogCache[dateStr] = [];
+          }
+        }
+        return dayLogCache[dateStr];
+      }
+
+      async function saveDayLogEntries(dateStr, entries) {
+        dayLogCache[dateStr] = entries;
+        const ok = await idbPut('dayLogs', { date: dateStr, entries, updatedAt: Date.now() });
+        if (!ok) {
+          try { localStorage.setItem('booring_daylog_' + dateStr, JSON.stringify(entries)); } catch (e) {}
+        }
+      }
+
+      function resetDayLogForm() {
+        document.getElementById('editDayLogId').value = '';
+        document.getElementById('dayLogTitleInput').value = '';
+        document.getElementById('dayLogNoteInput').value = '';
+        document.getElementById('dayLogTypeInput').value = 'actual';
+        document.getElementById('dayLogFormHeading').textContent = 'Log Time Block';
+        document.getElementById('saveDayLogBtn').innerHTML = '<i data-lucide="plus" class="w-4 h-4"></i> Save Entry';
+        document.getElementById('cancelDayLogEditBtn').classList.add('hidden');
+        refreshIcons(document.getElementById('dayLogForm'));
+      }
+
+      async function renderDayLogView() {
+        const dateStr = state.activeDate;
+        const storageBadge = document.getElementById('dayLogStorageBadge');
+        await openBooringDB();
+        if (storageBadge) {
+          storageBadge.textContent = idbAvailable ? 'IndexedDB Ready' : 'Local Fallback';
+          storageBadge.className = idbAvailable
+            ? 'self-start sm:self-auto text-[10px] font-semibold px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+            : 'self-start sm:self-auto text-[10px] font-semibold px-2.5 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-300';
+        }
+
+        const entries = await loadDayLogEntries(dateStr);
+        if (state.activeDate !== dateStr) return;
+        const dayRoutines = getRoutinesForDate(dateStr);
+        const dayMode = getDayMeta(dateStr).dayMode || 'full';
+        const dayTodos = getNormalizedTodos().filter(t => t.dueDate === dateStr);
+        const extraPlanned = entries.filter(e => e.type === 'planned');
+        const actualEntries = entries.filter(e => e.type !== 'planned').sort((a, b) => timeToMins(a.start) - timeToMins(b.start));
+
+        const plannedRoutineMins = dayRoutines.reduce((s, r) => s + getEffectiveDuration(r, dayMode), 0);
+        const plannedTodoMins = dayTodos.reduce((s, t) => s + (Number(t.estMins) || 0), 0);
+        const plannedExtraMins = extraPlanned.reduce((s, e) => s + calcDurationFromRange(e.start, e.end), 0);
+        const actualTotalMins = actualEntries.reduce((s, e) => s + calcDurationFromRange(e.start, e.end), 0);
+
+        document.getElementById('dayLogPlannedTotal').textContent = formatMinutes(plannedRoutineMins + plannedTodoMins + plannedExtraMins);
+        document.getElementById('dayLogActualTotal').textContent = formatMinutes(actualTotalMins);
+        document.getElementById('dayLogEntryCount').textContent = String(entries.length);
+
+        const planList = document.getElementById('dayLogPlannedList');
+        const planItemsHtml = [];
+        dayRoutines.forEach(r => {
+          const eff = getEffectiveDuration(r, dayMode);
+          const slot = r.mode === 'time' ? `${r.start}–${r.end}` : `${r.zone} block`;
+          planItemsHtml.push(`
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold truncate">${escapeHtml(r.title)}</div>
+                <div class="text-[10px] text-[var(--text-muted)] tabular-nums">Routine • ${escapeHtml(slot)} • ${eff}m</div>
+              </div>
+              <button type="button" data-dl-use-routine="${escapeHtml(r.id)}" class="px-2 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 text-[10px] font-semibold shrink-0">Log</button>
+            </div>
+          `);
+        });
+        dayTodos.forEach(t => {
+          planItemsHtml.push(`
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold truncate">${t.done ? '✓ ' : ''}${escapeHtml(t.title)}</div>
+                <div class="text-[10px] text-[var(--text-muted)] tabular-nums">To-Do • ${Number(t.estMins) || 20}m • ${escapeHtml(t.priority || 'Medium')}</div>
+              </div>
+              <button type="button" data-dl-use-todo="${escapeHtml(t.id)}" class="px-2 py-1 rounded-lg border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-sky-300 text-[10px] font-semibold shrink-0">Log</button>
+            </div>
+          `);
+        });
+        extraPlanned.forEach(e => {
+          const dur = calcDurationFromRange(e.start, e.end);
+          planItemsHtml.push(`
+            <div class="rounded-xl bg-amber-500/[0.08] border border-amber-500/25 p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold truncate">${escapeHtml(e.title)}</div>
+                <div class="text-[10px] text-[var(--text-muted)] tabular-nums">Planned • ${escapeHtml(e.start)}–${escapeHtml(e.end)} • ${dur}m${e.note ? ' • ' + escapeHtml(e.note) : ''}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-dl-edit="${escapeHtml(e.id)}" class="p-1 rounded hover:bg-white/10 text-amber-400" aria-label="Edit entry"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button type="button" data-dl-del="${escapeHtml(e.id)}" class="p-1 rounded hover:bg-rose-500/20 text-rose-400" aria-label="Delete entry"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          `);
+        });
+        document.getElementById('dayLogPlanCount').textContent = `${planItemsHtml.length} items`;
+        planList.innerHTML = planItemsHtml.length
+          ? planItemsHtml.join('')
+          : `<div class="text-center text-[var(--text-muted)] py-4">Nothing planned for ${escapeHtml(dateStr)}.</div>`;
+
+        const actList = document.getElementById('dayLogActualList');
+        if (!actualEntries.length) {
+          actList.innerHTML = `<div class="text-center text-[var(--text-muted)] py-6">No manual entries yet for ${escapeHtml(dateStr)}. Add a time block above or tap "Log" on a planned item.</div>`;
+        } else {
+          actList.innerHTML = actualEntries.map(e => {
+            const meta = DAY_LOG_TYPES[e.type] || DAY_LOG_TYPES.actual;
+            const dur = calcDurationFromRange(e.start, e.end);
+            return `
+              <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3 flex items-start justify-between gap-3 border-l-4" style="border-left-color:${meta.border}">
+                <div class="min-w-0 space-y-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold tabular-nums text-[var(--text-main)]">${escapeHtml(e.start)} – ${escapeHtml(e.end)}</span>
+                    <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border ${meta.cls}">${meta.label}</span>
+                    <span class="text-[10px] text-[var(--text-muted)] tabular-nums">${formatMinutes(dur)}</span>
+                  </div>
+                  <div class="font-semibold">${escapeHtml(e.title)}</div>
+                  ${e.note ? `<div class="text-[11px] text-[var(--text-muted)] italic">${escapeHtml(e.note)}</div>` : ''}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-dl-edit="${escapeHtml(e.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-amber-400" aria-label="Edit entry"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  <button type="button" data-dl-del="${escapeHtml(e.id)}" class="p-1.5 rounded-lg border border-[var(--border-subtle)] hover:bg-rose-500/20 text-rose-400" aria-label="Delete entry"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+        refreshIcons(document.getElementById('view-daylog'));
+      }
+
+      // ===== Phone Usage Scanner Engine (APK Capacitor UsageStatsManager + IndexedDB History) =====
+      const USAGE_GAP_MERGE_MS = 30 * 1000;
+      let lastUsageRawPayload = null;
+      let usageTimelineSort = 'desc';
+      let usageScanning = false;
+
+      function getCapUsageStats() {
+        try {
+          const cap = window.Capacitor;
+          if (cap && cap.Plugins && cap.Plugins.UsageStats) {
+            return cap.Plugins.UsageStats;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function formatDurationMs(ms) {
+        const totalSec = Math.max(0, Math.round((ms || 0) / 1000));
+        if (totalSec < 60) return `${totalSec}s`;
+        const totalMin = Math.floor(totalSec / 60);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h === 0) return `${m}m`;
+        return m === 0 ? `${h}h` : `${h}h ${m}m`;
+      }
+
+      function formatClockFromMs(ms) {
+        const dt = new Date(ms);
+        return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function processUsageSessions(rawSessions, opts) {
+        const hideLauncher = !opts || opts.hideLauncher !== false;
+        const hideSelf = !opts || opts.hideSelf !== false;
+
+        const filtered = (Array.isArray(rawSessions) ? rawSessions : [])
+          .filter(s => s && s.packageName && (Number(s.durationMs) || 0) >= 1000)
+          .filter(s => !(hideLauncher && s.isLauncher))
+          .filter(s => !(hideSelf && s.isSelf))
+          .map(s => ({
+            packageName: String(s.packageName),
+            appName: String(s.appName || s.packageName),
+            start: Number(s.start) || 0,
+            end: Number(s.end) || 0,
+            durationMs: Number(s.durationMs) || Math.max(0, (Number(s.end) || 0) - (Number(s.start) || 0)),
+            mergedCount: 1,
+            mergedGapMs: 0
+          }))
+          .sort((a, b) => a.start - b.start);
+
+        const merged = [];
+        for (let i = 0; i < filtered.length; i++) {
+          const cur = filtered[i];
+          const prev = merged.length ? merged[merged.length - 1] : null;
+          if (
+            prev &&
+            prev.packageName === cur.packageName &&
+            cur.start >= prev.end &&
+            (cur.start - prev.end) <= USAGE_GAP_MERGE_MS
+          ) {
+            prev.mergedGapMs += (cur.start - prev.end);
+            prev.end = Math.max(prev.end, cur.end);
+            prev.durationMs += cur.durationMs;
+            prev.mergedCount += 1;
+          } else {
+            merged.push({ ...cur });
+          }
+        }
+
+        const appMap = {};
+        let totalMs = 0;
+        merged.forEach(s => {
+          totalMs += s.durationMs;
+          if (!appMap[s.packageName]) {
+            appMap[s.packageName] = { packageName: s.packageName, appName: s.appName, durationMs: 0, sessionCount: 0 };
+          }
+          appMap[s.packageName].durationMs += s.durationMs;
+          appMap[s.packageName].sessionCount += 1;
+        });
+
+        return {
+          rawCount: filtered.length,
+          sessions: merged,
+          apps: Object.values(appMap).sort((a, b) => b.durationMs - a.durationMs),
+          totalMs
+        };
+      }
+
+      function computeRoutineUsageOverlap(sessions) {
+        const today = getTodayISO();
+        const timed = getRoutinesForDate(today).filter(r => r.mode === 'time' && r.start && r.end);
+        const [y, mo, d] = today.split('-').map(Number);
+
+        return timed.map(r => {
+          const sMin = timeToMins(r.start);
+          let eMin = timeToMins(r.end);
+          if (eMin <= sMin) eMin += 1440;
+          const blockStart = new Date(y, mo - 1, d, 0, 0, 0, 0).getTime() + sMin * 60000;
+          const blockEnd = new Date(y, mo - 1, d, 0, 0, 0, 0).getTime() + eMin * 60000;
+
+          const byApp = {};
+          let overlapTotal = 0;
+          sessions.forEach(ses => {
+            const ov = Math.min(ses.end, blockEnd) - Math.max(ses.start, blockStart);
+            if (ov > 0) {
+              overlapTotal += ov;
+              byApp[ses.appName] = (byApp[ses.appName] || 0) + ov;
+            }
+          });
+          const topApps = Object.entries(byApp).sort((a, b) => b[1] - a[1]).slice(0, 3);
+          return { routine: r, overlapMs: overlapTotal, topApps };
+        }).filter(x => x.overlapMs >= 60000);
+      }
+
+      function renderUsageReport() {
+        const area = document.getElementById('usageReportArea');
+        const saveBtn = document.getElementById('usageSaveSnapshotBtn');
+        if (!area || !lastUsageRawPayload) return;
+
+        const hideLauncher = !document.getElementById('usageHideLauncher') || document.getElementById('usageHideLauncher').checked;
+        const hideSelf = !document.getElementById('usageHideSelf') || document.getElementById('usageHideSelf').checked;
+        const report = processUsageSessions(lastUsageRawPayload.rawSessions, { hideLauncher, hideSelf });
+
+        area.classList.remove('hidden');
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+        }
+
+        document.getElementById('usageTotalTime').textContent = formatDurationMs(report.totalMs);
+        document.getElementById('usageSessionCount').textContent = String(report.sessions.length);
+        const mergedDiff = report.rawCount - report.sessions.length;
+        document.getElementById('usageSessionSub').textContent = mergedDiff > 0
+          ? `${mergedDiff} gap(s) merged`
+          : `${lastUsageRawPayload.eventsCount || 0} events`;
+
+        const top = report.apps[0] || null;
+        document.getElementById('usageTopAppName').textContent = top ? top.appName : '—';
+        document.getElementById('usageTopAppTime').textContent = top ? formatDurationMs(top.durationMs) : '';
+        document.getElementById('usageAppsMeta').textContent = `${report.apps.length} app(s)`;
+
+        const topList = document.getElementById('usageTopAppsList');
+        if (!report.apps.length) {
+          topList.innerHTML = `<div class="rounded-xl bg-black/20 border border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No app usage sessions found for today.</div>`;
+        } else {
+          const maxMs = Math.max(1, report.apps[0].durationMs);
+          topList.innerHTML = report.apps.slice(0, 15).map((app, idx) => {
+            const share = report.totalMs > 0 ? Math.round((app.durationMs / report.totalMs) * 100) : 0;
+            const barW = Math.max(4, Math.round((app.durationMs / maxMs) * 100));
+            return `
+              <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0 flex items-center gap-2">
+                    <span class="text-[10px] text-[var(--text-muted)] w-4 tabular-nums">${idx + 1}.</span>
+                    <span class="font-semibold truncate" title="${escapeHtml(app.packageName)}">${escapeHtml(app.appName)}</span>
+                  </div>
+                  <div class="shrink-0 text-right tabular-nums">
+                    <span class="font-bold text-sky-300">${formatDurationMs(app.durationMs)}</span>
+                    <span class="text-[10px] text-[var(--text-muted)] ml-1">${share}%</span>
+                  </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full rounded-full bg-sky-400" style="width:${barW}%"></div>
+                </div>
+                <div class="text-[10px] text-[var(--text-muted)] flex justify-between gap-2">
+                  <span>${app.sessionCount} session(s)</span>
+                  <span class="truncate opacity-65">${escapeHtml(app.packageName)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const timelineList = document.getElementById('usageTimelineList');
+        const ordered = usageTimelineSort === 'desc' ? [...report.sessions].reverse() : report.sessions;
+        if (!ordered.length) {
+          timelineList.innerHTML = `<div class="rounded-xl bg-black/20 border border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No sessions to display.</div>`;
+        } else {
+          timelineList.innerHTML = ordered.slice(0, 80).map(s => `
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-semibold truncate">${escapeHtml(s.appName)}</div>
+                <div class="text-[10px] text-[var(--text-muted)] tabular-nums">
+                  ${formatClockFromMs(s.start)} – ${formatClockFromMs(s.end)}${s.mergedCount > 1 ? ` • merged ${s.mergedCount}` : ''}
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 font-bold text-[11px] tabular-nums shrink-0">${formatDurationMs(s.durationMs)}</span>
+            </div>
+          `).join('');
+        }
+
+        const ovEl = document.getElementById('usageRoutineOverlapList');
+        if (ovEl) {
+          const overlaps = computeRoutineUsageOverlap(report.sessions);
+          ovEl.innerHTML = overlaps.length
+            ? overlaps.map(x => `
+              <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-semibold truncate">${escapeHtml(x.routine.title)} <span class="text-[10px] font-normal text-[var(--text-muted)] tabular-nums">(${x.routine.start}–${x.routine.end})</span></div>
+                  <div class="text-[11px] text-[var(--text-muted)]">${x.topApps.map(([name, ms]) => `${escapeHtml(name)} ${formatDurationMs(ms)}`).join(' • ')}</div>
+                </div>
+                <span class="text-[11px] font-bold text-amber-300 tabular-nums shrink-0">${formatDurationMs(x.overlapMs)}</span>
+              </div>
+            `).join('')
+            : `<div class="text-[var(--text-muted)]">No significant phone usage (&ge;1m) overlapped your time-wise routine blocks today.</div>`;
+        }
+
+        document.querySelectorAll('.usage-sort-btn').forEach(btn => {
+          const active = btn.dataset.usageSort === usageTimelineSort;
+          btn.className = `usage-sort-btn px-2 py-0.5 rounded font-semibold ${
+            active ? 'bg-sky-500 text-black' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
+          }`;
+        });
+      }
+
+      async function renderUsageHistoryList() {
+        const listEl = document.getElementById('usageHistoryList');
+        const countEl = document.getElementById('usageHistoryCount');
+        if (!listEl) return;
+        const rows = (await idbGetAll('usageHistory')).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        usageHistoryCache = rows;
+        if (countEl) countEl.textContent = `${rows.length} day(s)`;
+        if (!rows.length) {
+          listEl.innerHTML = `<div class="text-[var(--text-muted)]">No saved snapshots yet. After scanning in the APK, click "Save Today to History".</div>`;
+          return;
+        }
+        listEl.innerHTML = rows.slice(0, 14).map(rec => `
+          <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold tabular-nums">${escapeHtml(rec.date)}</div>
+              <div class="text-[10px] text-[var(--text-muted)]">${(rec.apps || []).slice(0, 3).map(a => `${escapeHtml(a.appName)} ${formatDurationMs(a.durationMs)}`).join(' • ') || 'No apps'}</div>
+            </div>
+            <div class="text-right tabular-nums">
+              <div class="font-bold text-sky-300">${formatDurationMs(rec.totalMs || 0)}</div>
+              <div class="text-[10px] text-[var(--text-muted)]">${rec.sessionCount || 0} sessions</div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      async function renderUsageScannerUI() {
+        const badge = document.getElementById('usageStatusBadge');
+        const hint = document.getElementById('usageStatusHint');
+        const openBtn = document.getElementById('usageOpenSettingsBtn');
+        const scanBtn = document.getElementById('usageScanBtn');
+        if (!badge || !hint || !scanBtn) return;
+
+        const plugin = getCapUsageStats();
+        if (!plugin) {
+          badge.textContent = 'APK Only';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-zinc-500/30 bg-zinc-500/15 text-zinc-400';
+          hint.textContent = 'This scanner runs only inside the Booring Android APK — UsageStatsManager is unavailable in web PWA mode.';
+          scanBtn.disabled = true;
+          scanBtn.classList.add('opacity-40', 'cursor-not-allowed');
+          if (openBtn) {
+            openBtn.classList.add('hidden');
+            openBtn.classList.remove('inline-flex');
+          }
+          return;
+        }
+
+        scanBtn.disabled = usageScanning;
+        scanBtn.classList.toggle('opacity-40', usageScanning);
+        scanBtn.classList.toggle('cursor-not-allowed', usageScanning);
+
+        try {
+          const res = await plugin.checkPermission();
+          const granted = !!(res && res.granted);
+          if (!granted) {
+            badge.textContent = 'Permission Needed';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-amber-500/35 bg-amber-500/15 text-amber-300';
+            hint.textContent = 'Enable Usage Access (Android Settings → Usage access → Booring) to scan today\'s app sessions.';
+            if (openBtn) {
+              openBtn.classList.remove('hidden');
+              openBtn.classList.add('inline-flex');
+            }
+          } else {
+            badge.textContent = lastUsageRawPayload
+              ? `Scanned ${formatClockFromMs(lastUsageRawPayload.endTime || Date.now())}`
+              : 'APK Ready';
+            badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/35 bg-emerald-500/15 text-emerald-400';
+            hint.textContent = 'Reads events from 12:00 AM until now and merges gaps <= 30s for the same app.';
+            if (openBtn) {
+              openBtn.classList.add('hidden');
+              openBtn.classList.remove('inline-flex');
+            }
+          }
+        } catch (e) {
+          badge.textContent = 'APK Ready';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full border border-sky-500/35 bg-sky-500/15 text-sky-300';
+        }
+      }
+
+      async function renderUsagePage() {
+        await renderUsageScannerUI();
+        if (lastUsageRawPayload) renderUsageReport();
+        await renderUsageHistoryList();
+      }
+
+      async function openUsageAccessSettings() {
+        const plugin = getCapUsageStats();
+        if (!plugin) {
+          showToast('Android APK only feature');
+          return;
+        }
+        try {
+          await plugin.openUsageSettings();
+          showToast('Allow Usage Access for Booring in Settings');
+        } catch (e) {
+          showToast('Could not open Usage Access settings');
+        }
+      }
+
+      async function scanTodayUsage() {
+        const errBox = document.getElementById('usageErrorBox');
+        if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+        const plugin = getCapUsageStats();
+        if (!plugin) {
+          showToast('Phone Usage Scanner works only in Android APK');
+          return;
+        }
+
+        const scanBtn = document.getElementById('usageScanBtn');
+        usageScanning = true;
+        if (scanBtn) {
+          scanBtn.disabled = true;
+          scanBtn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Scanning...';
+          refreshIcons(document.getElementById('view-usage'));
+        }
+
+        try {
+          const perm = await plugin.checkPermission();
+          if (!perm || !perm.granted) {
+            await renderUsageScannerUI();
+            await openUsageAccessSettings();
+            return;
+          }
+          const data = await plugin.getTodayUsage();
+          if (!data || !data.permissionGranted) {
+            await renderUsageScannerUI();
+            await openUsageAccessSettings();
+            return;
+          }
+          lastUsageRawPayload = data;
+          renderUsageReport();
+          await renderUsageScannerUI();
+          showToast(`Scan complete — ${(data.rawSessions || []).length} raw session(s)`);
+        } catch (e) {
+          if (errBox) {
+            errBox.textContent = `Scan failed: ${(e && e.message) || 'Unknown error'}`;
+            errBox.classList.remove('hidden');
+          }
+          showToast('Usage scan failed');
+        } finally {
+          usageScanning = false;
+          if (scanBtn) {
+            scanBtn.disabled = false;
+            scanBtn.innerHTML = '<i data-lucide="scan-line" class="w-4 h-4"></i> Scan Today';
+            refreshIcons(document.getElementById('view-usage'));
+          }
+        }
+      }
+
+            function showStorageError(msg) {
         const banner = document.getElementById('storageErrorBanner');
         const txt = document.getElementById('storageErrorText');
         if (banner && txt) {
@@ -3640,12 +4705,26 @@ Evening | 30m | Language Practice</pre>
       // Tab Switching
       function switchTab(tab, skipRender) {
         state.activeTab = tab;
-        ['track', 'build', 'goals', 'analyze', 'adapt'].forEach(t => {
+        ['track', 'todos', 'daylog', 'usage', 'build', 'goals', 'analyze', 'adapt'].forEach(t => {
           const sec = document.getElementById(`view-${t}`);
           if (sec) sec.classList.toggle('hidden', t !== tab);
         });
+        const moreDesktopBtn = document.getElementById('openMoreDesktopBtn');
+        const moreMobileBtn = document.getElementById('openMoreMobileBtn');
+        const isMoreTab = ['build', 'goals', 'usage', 'adapt'].includes(tab);
+        if (moreDesktopBtn) {
+          moreDesktopBtn.className = `nav-tab flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition ${
+            isMoreTab ? 'bg-honey-500 text-black shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-main)] hover:bg-white/5'
+          }`;
+        }
+        if (moreMobileBtn) {
+          moreMobileBtn.className = `mobile-tab relative flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition ${
+            isMoreTab ? 'text-amber-400 bg-amber-500/10' : 'text-[var(--text-muted)]'
+          }`;
+        }
 
         document.querySelectorAll('.nav-tab').forEach(btn => {
+          if (!btn.dataset.tab) return;
           const active = btn.dataset.tab === tab;
           btn.className = `nav-tab flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
             active
@@ -3655,6 +4734,7 @@ Evening | 30m | Language Practice</pre>
         });
 
         document.querySelectorAll('.mobile-tab').forEach(btn => {
+          if (!btn.dataset.tab) return;
           const active = btn.dataset.tab === tab;
           btn.className = `mobile-tab relative flex flex-col items-center gap-0.5 py-1.5 rounded-xl text-[10px] font-semibold transition ${
             active ? 'text-amber-400 bg-amber-500/10' : 'text-[var(--text-muted)]'
@@ -3666,6 +4746,9 @@ Evening | 30m | Language Practice</pre>
           const analytics = computeAnalytics();
           const proposals = generateProposals(analytics);
           if (tab === 'track') renderTrackView(analytics, proposals);
+          else if (tab === 'todos') renderTodosView();
+          else if (tab === 'daylog') renderDayLogView();
+          else if (tab === 'usage') renderUsagePage();
           else if (tab === 'build') renderBuildView();
           else if (tab === 'goals') renderGoalsView();
           else if (tab === 'analyze') renderAnalyzeView(analytics);
@@ -3780,6 +4863,30 @@ Evening | 30m | Language Practice</pre>
       }
 
       function renderInboxUI() {
+        const sumEl = document.getElementById('trackTodoSummary');
+        if (sumEl) {
+          const allTodos = getNormalizedTodos();
+          const openToday = allTodos.filter(t => !t.done && (t.dueDate === state.activeDate || t.dueDate < state.activeDate)).length;
+          const doneToday = allTodos.filter(t => t.done && t.dueDate === state.activeDate).length;
+          sumEl.textContent = `${openToday} open • ${doneToday} done`;
+        }
+        const dlEl = document.getElementById('trackDayLogSummary');
+        if (dlEl) {
+          const dStr = state.activeDate;
+          const entries = dayLogCache[dStr];
+          if (Array.isArray(entries)) {
+            const actualM = entries.filter(x => x.type !== 'planned').reduce((s, x) => s + calcDurationFromRange(x.start, x.end), 0);
+            dlEl.textContent = entries.length ? `${entries.length} entries • ${formatMinutes(actualM)} logged` : 'Log what you actually did';
+          } else {
+            dlEl.textContent = 'Log what you actually did';
+            loadDayLogEntries(dStr).then(loaded => {
+              const curEl = document.getElementById('trackDayLogSummary');
+              if (!curEl || state.activeDate !== dStr) return;
+              const actualM = loaded.filter(x => x.type !== 'planned').reduce((s, x) => s + calcDurationFromRange(x.start, x.end), 0);
+              curEl.textContent = loaded.length ? `${loaded.length} entries • ${formatMinutes(actualM)} logged` : 'Log what you actually did';
+            }).catch(() => {});
+          }
+        }
         const listEl = document.getElementById('inboxList');
         const badgeEl = document.getElementById('inboxCountBadge');
         if (!listEl || !badgeEl) return;
@@ -3932,7 +5039,7 @@ Evening | 30m | Language Practice</pre>
         document.getElementById('kpiTipsCount').textContent = String(proposals.length);
 
         // Badges
-        ['adaptBadgeDesktop', 'adaptBadgeMobile'].forEach(id => {
+        ['adaptBadgeDesktop', 'adaptBadgeMobile', 'adaptBadgeMore'].forEach(id => {
           const el = document.getElementById(id);
           if (!el) return;
           if (proposals.length > 0) {
@@ -5503,12 +6610,12 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
       function renderAll() {
         document.getElementById('activeDateInput').value = state.activeDate;
-        dirtyTabs = { track: true, build: true, goals: true, analyze: true, adapt: true };
+        dirtyTabs = { track: true, todos: true, daylog: true, usage: true, build: true, goals: true, analyze: true, adapt: true };
         const analytics = computeAnalytics();
         const proposals = generateProposals(analytics);
 
-        // Always keep header/mobile AI Adapt badges & undo button synced
-        ['adaptBadgeDesktop', 'adaptBadgeMobile'].forEach(id => {
+        // Always keep header/mobile/more AI Adapt badges & undo button synced
+        ['adaptBadgeDesktop', 'adaptBadgeMobile', 'adaptBadgeMore'].forEach(id => {
           const el = document.getElementById(id);
           if (!el) return;
           if (proposals.length > 0) {
@@ -5523,7 +6630,11 @@ ${JSON.stringify(summaryObj, null, 2)}`;
 
         // Render ONLY the visible active tab immediately (other tabs render on demand)
         const tab = state.activeTab || 'track';
+        syncTodoBadges();
         if (tab === 'track') renderTrackView(analytics, proposals);
+        else if (tab === 'todos') renderTodosView();
+        else if (tab === 'daylog') renderDayLogView();
+        else if (tab === 'usage') renderUsagePage();
         else if (tab === 'build') renderBuildView();
         else if (tab === 'goals') renderGoalsView();
         else if (tab === 'analyze') renderAnalyzeView(analytics);
@@ -6997,8 +8108,9 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           }
         });
 
-        // Quick Inbox events
-        document.getElementById('inboxForm').addEventListener('submit', e => {
+        // Quick Inbox events (guarded — moved to dedicated To-Do page)
+        const _legacyInboxForm = document.getElementById('inboxForm');
+        if (_legacyInboxForm) _legacyInboxForm.addEventListener('submit', e => {
           e.preventDefault();
           const inp = document.getElementById('inboxTitleInput');
           const title = inp.value.trim();
@@ -7018,7 +8130,8 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           refreshIcons(document.getElementById('view-track'));
           showToast(`Added "${title}" to Inbox`);
         });
-        document.getElementById('inboxList').addEventListener('change', e => {
+        const _legacyInboxList = document.getElementById('inboxList');
+        if (_legacyInboxList) _legacyInboxList.addEventListener('change', e => {
           const id = e.target.dataset.inboxToggle;
           if (!id) return;
           const t = (state.inboxTasks || []).find(x => x.id === id);
@@ -7029,7 +8142,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           if (trackViewMode === 'timeline') renderTrackTimeline(computeAnalytics());
           refreshIcons(document.getElementById('view-track'));
         });
-        document.getElementById('inboxList').addEventListener('click', e => {
+        if (_legacyInboxList) _legacyInboxList.addEventListener('click', e => {
           const delBtn = e.target.closest('[data-inbox-del]');
           if (!delBtn) return;
           state.inboxTasks = (state.inboxTasks || []).filter(x => x.id !== delBtn.dataset.inboxDel);
@@ -7082,7 +8195,313 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           showToast('Weekly review loaded into AI Coach — tap Ask AI Coach!');
         });
 
-        // Confirm Modal
+        // More Navigation Sheet & Shortcuts
+        const moreModal = document.getElementById('moreMenuModal');
+        ['openMoreDesktopBtn', 'openMoreMobileBtn'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', () => {
+            moreModal.classList.remove('hidden');
+            refreshIcons(moreModal);
+          });
+        });
+        document.getElementById('closeMoreMenuBtn').addEventListener('click', () => moreModal.classList.add('hidden'));
+        moreModal.addEventListener('click', e => {
+          if (e.target === moreModal) moreModal.classList.add('hidden');
+        });
+        document.querySelectorAll('[data-more-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            moreModal.classList.add('hidden');
+            switchTab(btn.dataset.moreTab);
+          });
+        });
+        document.getElementById('moreOpenSettingsBtn').addEventListener('click', () => {
+          moreModal.classList.add('hidden');
+          document.getElementById('openSettingsBtn').click();
+        });
+        document.getElementById('moreOpenBackupBtn').addEventListener('click', () => {
+          moreModal.classList.add('hidden');
+          document.getElementById('backupModalBtn').click();
+        });
+        const trackGoTodos = document.getElementById('trackGoTodosBtn');
+        if (trackGoTodos) trackGoTodos.addEventListener('click', () => switchTab('todos'));
+        const trackGoDayLog = document.getElementById('trackGoDayLogBtn');
+        if (trackGoDayLog) trackGoDayLog.addEventListener('click', () => switchTab('daylog'));
+
+        // Dedicated To-Do Page events
+        document.getElementById('todoForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const title = document.getElementById('todoTitleInput').value.trim();
+          if (!title) return;
+          const all = getNormalizedTodos();
+          const editId = document.getElementById('editTodoId').value;
+          const payload = {
+            title,
+            dueDate: document.getElementById('todoDateInput').value || state.activeDate || getTodayISO(),
+            priority: document.getElementById('todoPriorityInput').value || 'Medium',
+            estMins: Math.max(5, Math.min(360, Number(document.getElementById('todoEstInput').value) || 20)),
+            tag: document.getElementById('todoTagInput').value.trim(),
+            note: document.getElementById('todoNoteInput').value.trim()
+          };
+          if (editId) {
+            const idx = all.findIndex(x => x.id === editId);
+            if (idx !== -1) all[idx] = { ...all[idx], ...payload };
+            showToast(`Updated task "${title}"`);
+          } else {
+            all.unshift({ id: 'td_' + Math.random().toString(36).slice(2, 9), done: false, ...payload });
+            showToast(`Added task "${title}"`);
+          }
+          saveState();
+          resetTodoForm();
+          syncTodoBadges();
+          syncWidgetSnapshot();
+          renderTodosView();
+          refreshIcons(document.getElementById('view-todos'));
+        });
+        document.getElementById('cancelTodoEditBtn').addEventListener('click', resetTodoForm);
+        document.getElementById('todoCarryOverBtn').addEventListener('click', () => {
+          const today = getTodayISO();
+          let count = 0;
+          getNormalizedTodos().forEach(t => {
+            if (!t.done && t.dueDate && t.dueDate < today) {
+              t.dueDate = today;
+              count++;
+            }
+          });
+          if (count > 0) {
+            saveState();
+            syncTodoBadges();
+            syncWidgetSnapshot();
+            renderTodosView();
+            refreshIcons(document.getElementById('view-todos'));
+            showToast(`Moved ${count} overdue task(s) to Today`);
+          } else {
+            showToast('No overdue tasks to carry over');
+          }
+        });
+        document.getElementById('clearCompletedTodosBtn').addEventListener('click', () => {
+          const before = getNormalizedTodos().length;
+          state.inboxTasks = getNormalizedTodos().filter(t => !t.done);
+          const removed = before - state.inboxTasks.length;
+          if (removed > 0) {
+            saveState();
+            syncTodoBadges();
+            syncWidgetSnapshot();
+            renderTodosView();
+            showToast(`Cleared ${removed} completed task(s)`);
+          } else {
+            showToast('No completed tasks to clear');
+          }
+        });
+        document.querySelectorAll('.todo-filter').forEach(btn => {
+          btn.addEventListener('click', () => {
+            todoFilter = btn.dataset.todoFilter;
+            renderTodosView();
+            refreshIcons(document.getElementById('view-todos'));
+          });
+        });
+        const todosListEl = document.getElementById('todosList');
+        todosListEl.addEventListener('change', e => {
+          const id = e.target.dataset.todoToggle;
+          if (!id) return;
+          const t = getNormalizedTodos().find(x => x.id === id);
+          if (!t) return;
+          t.done = !!e.target.checked;
+          saveState();
+          syncTodoBadges();
+          syncWidgetSnapshot();
+          renderTodosView();
+          refreshIcons(document.getElementById('view-todos'));
+        });
+        todosListEl.addEventListener('click', e => {
+          const editBtn = e.target.closest('[data-todo-edit]');
+          if (editBtn) {
+            const t = getNormalizedTodos().find(x => x.id === editBtn.dataset.todoEdit);
+            if (!t) return;
+            document.getElementById('editTodoId').value = t.id;
+            document.getElementById('todoTitleInput').value = t.title;
+            document.getElementById('todoDateInput').value = t.dueDate || getTodayISO();
+            document.getElementById('todoPriorityInput').value = t.priority || 'Medium';
+            document.getElementById('todoEstInput').value = String(t.estMins || 20);
+            document.getElementById('todoTagInput').value = t.tag || '';
+            document.getElementById('todoNoteInput').value = t.note || '';
+            document.getElementById('todoFormHeading').textContent = `Editing: ${t.title}`;
+            document.getElementById('saveTodoBtn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Update';
+            document.getElementById('cancelTodoEditBtn').classList.remove('hidden');
+            refreshIcons(document.getElementById('todoForm'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const delBtn = e.target.closest('[data-todo-del]');
+          if (delBtn) {
+            state.inboxTasks = getNormalizedTodos().filter(x => x.id !== delBtn.dataset.todoDel);
+            saveState();
+            syncTodoBadges();
+            syncWidgetSnapshot();
+            renderTodosView();
+            showToast('Task deleted');
+          }
+        });
+
+        // Manual Day Log Page events
+        document.getElementById('dayLogQuickNowBtn').addEventListener('click', () => {
+          document.getElementById('dayLogEndInput').value = getCurrentTimeHHMM();
+        });
+        document.getElementById('dayLogCopyPlanBtn').addEventListener('click', async () => {
+          const dateStr = state.activeDate;
+          const entries = [...(await loadDayLogEntries(dateStr))];
+          const timed = getRoutinesForDate(dateStr).filter(r => r.mode === 'time' && r.start && r.end);
+          let added = 0;
+          timed.forEach(r => {
+            const exists = entries.some(e => e.title === r.title && e.start === r.start && e.type !== 'planned');
+            if (!exists) {
+              entries.push({
+                id: 'dl_' + Math.random().toString(36).slice(2, 9),
+                start: r.start,
+                end: r.end,
+                title: r.title,
+                type: 'actual',
+                note: 'Copied from routine plan'
+              });
+              added++;
+            }
+          });
+          await saveDayLogEntries(dateStr, entries);
+          await renderDayLogView();
+          showToast(added ? `Added ${added} routine block(s) to Actual Timeline` : 'All timed routine blocks already logged');
+        });
+        document.getElementById('cancelDayLogEditBtn').addEventListener('click', resetDayLogForm);
+        document.getElementById('dayLogForm').addEventListener('submit', async e => {
+          e.preventDefault();
+          const title = document.getElementById('dayLogTitleInput').value.trim();
+          const start = document.getElementById('dayLogStartInput').value;
+          const end = document.getElementById('dayLogEndInput').value;
+          if (!title || !start || !end) return;
+          const dateStr = state.activeDate;
+          const entries = [...(await loadDayLogEntries(dateStr))];
+          const editId = document.getElementById('editDayLogId').value;
+          const payload = {
+            start,
+            end,
+            title,
+            type: document.getElementById('dayLogTypeInput').value || 'actual',
+            note: document.getElementById('dayLogNoteInput').value.trim()
+          };
+          if (editId) {
+            const idx = entries.findIndex(x => x.id === editId);
+            if (idx !== -1) entries[idx] = { ...entries[idx], ...payload };
+            showToast('Entry updated');
+          } else {
+            entries.push({ id: 'dl_' + Math.random().toString(36).slice(2, 9), ...payload });
+            showToast('Entry saved to Day Log');
+          }
+          await saveDayLogEntries(dateStr, entries);
+          resetDayLogForm();
+          await renderDayLogView();
+        });
+        document.getElementById('view-daylog').addEventListener('click', async e => {
+          const useR = e.target.closest('[data-dl-use-routine]');
+          if (useR) {
+            const r = getRoutinesForDate(state.activeDate).find(x => x.id === useR.dataset.dlUseRoutine);
+            if (!r) return;
+            document.getElementById('dayLogTitleInput').value = r.title;
+            document.getElementById('dayLogStartInput').value = r.start || '09:00';
+            document.getElementById('dayLogEndInput').value = r.end || minsToTime(timeToMins(r.start || '09:00') + (r.duration || 45));
+            document.getElementById('dayLogTypeInput').value = 'actual';
+            document.getElementById('dayLogTitleInput').focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const useT = e.target.closest('[data-dl-use-todo]');
+          if (useT) {
+            const t = getNormalizedTodos().find(x => x.id === useT.dataset.dlUseTodo);
+            if (!t) return;
+            const nowT = getCurrentTimeHHMM();
+            document.getElementById('dayLogTitleInput').value = t.title;
+            document.getElementById('dayLogStartInput').value = minsToTime(timeToMins(nowT) - (Number(t.estMins) || 20));
+            document.getElementById('dayLogEndInput').value = nowT;
+            document.getElementById('dayLogTypeInput').value = 'actual';
+            document.getElementById('dayLogTitleInput').focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const editBtn = e.target.closest('[data-dl-edit]');
+          if (editBtn) {
+            const entries = await loadDayLogEntries(state.activeDate);
+            const item = entries.find(x => x.id === editBtn.dataset.dlEdit);
+            if (!item) return;
+            document.getElementById('editDayLogId').value = item.id;
+            document.getElementById('dayLogStartInput').value = item.start;
+            document.getElementById('dayLogEndInput').value = item.end;
+            document.getElementById('dayLogTitleInput').value = item.title;
+            document.getElementById('dayLogTypeInput').value = item.type || 'actual';
+            document.getElementById('dayLogNoteInput').value = item.note || '';
+            document.getElementById('dayLogFormHeading').textContent = 'Editing Entry';
+            document.getElementById('saveDayLogBtn').innerHTML = '<i data-lucide="save" class="w-4 h-4"></i> Update';
+            document.getElementById('cancelDayLogEditBtn').classList.remove('hidden');
+            refreshIcons(document.getElementById('dayLogForm'));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const delBtn = e.target.closest('[data-dl-del]');
+          if (delBtn) {
+            const entries = (await loadDayLogEntries(state.activeDate)).filter(x => x.id !== delBtn.dataset.dlDel);
+            await saveDayLogEntries(state.activeDate, entries);
+            await renderDayLogView();
+            showToast('Entry deleted');
+          }
+        });
+
+        // Phone Usage Scanner Page events (APK only)
+        const usageScanBtn = document.getElementById('usageScanBtn');
+        if (usageScanBtn) usageScanBtn.addEventListener('click', scanTodayUsage);
+        const usageOpenSettingsBtn = document.getElementById('usageOpenSettingsBtn');
+        if (usageOpenSettingsBtn) usageOpenSettingsBtn.addEventListener('click', openUsageAccessSettings);
+        ['usageHideLauncher', 'usageHideSelf'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('change', () => {
+            if (lastUsageRawPayload) renderUsageReport();
+          });
+        });
+        document.querySelectorAll('.usage-sort-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            usageTimelineSort = btn.dataset.usageSort || 'desc';
+            if (lastUsageRawPayload) renderUsageReport();
+          });
+        });
+        const usageSaveBtn = document.getElementById('usageSaveSnapshotBtn');
+        if (usageSaveBtn) {
+          usageSaveBtn.addEventListener('click', async () => {
+            if (!lastUsageRawPayload) return;
+            const hideLauncher = document.getElementById('usageHideLauncher').checked;
+            const hideSelf = document.getElementById('usageHideSelf').checked;
+            const report = processUsageSessions(lastUsageRawPayload.rawSessions, { hideLauncher, hideSelf });
+            const rec = {
+              date: lastUsageRawPayload.date || getTodayISO(),
+              totalMs: report.totalMs,
+              sessionCount: report.sessions.length,
+              apps: report.apps,
+              sessions: report.sessions,
+              savedAt: Date.now()
+            };
+            const ok = await idbPut('usageHistory', rec);
+            await renderUsageHistoryList();
+            showToast(ok ? `Saved ${rec.date} usage to IndexedDB` : 'IndexedDB unavailable in this browser');
+          });
+        }
+
+        // Deep-link hook for Android Home Screen Widgets (Routine -> track, To-Do -> todos)
+        window.__booringOpenTab = function (tabName) {
+          const allowed = ['track', 'todos', 'daylog', 'usage', 'build', 'goals', 'analyze', 'adapt'];
+          if (allowed.includes(tabName)) switchTab(tabName);
+        };
+        try {
+          if (window.BooringWidgetBridge && typeof window.BooringWidgetBridge.consumePendingTab === 'function') {
+            const pendingTab = window.BooringWidgetBridge.consumePendingTab();
+            if (pendingTab) setTimeout(() => window.__booringOpenTab(pendingTab), 80);
+          }
+        } catch (e) {}
+
+                // Confirm Modal
         document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
         document.getElementById('confirmOkBtn').addEventListener('click', () => {
           const fn = confirmCallback;
