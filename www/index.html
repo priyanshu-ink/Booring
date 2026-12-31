@@ -649,6 +649,7 @@
           <div class="flex flex-wrap items-center gap-1.5">
             <button type="button" id="dayLogQuickNowBtn" class="px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] hover:bg-white/10 text-[11px] font-semibold text-sky-300">Set End = Now</button>
             <button type="button" id="dayLogCopyPlanBtn" class="px-2.5 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-[11px] font-semibold text-amber-300">Pull Routine Plan</button>
+            <button type="button" id="dayLogImportUsageBtn" class="px-2.5 py-1 rounded-lg border border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/20 text-[11px] font-semibold text-sky-300">Import Phone &ge;10m</button>
           </div>
         </div>
         <input type="hidden" id="editDayLogId" value="" />
@@ -754,41 +755,98 @@
 
       <!-- Scan Report -->
       <div id="usageReportArea" class="hidden space-y-5">
-        <div class="grid grid-cols-3 gap-3 text-xs">
+        <!-- Headline KPI Split -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div class="glass-card rounded-2xl p-3.5 sm:p-4">
             <div class="text-[11px] text-[var(--text-muted)] font-medium">Total Screen Time</div>
             <div id="usageTotalTime" class="text-xl sm:text-2xl font-bold text-sky-400 tabular-nums mt-1">0m</div>
+            <div id="usageSessionSub" class="text-[10px] text-[var(--text-muted)] tabular-nums truncate mt-0.5"></div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 sm:p-4 border border-emerald-500/20">
+            <div class="text-[11px] text-emerald-300/90 font-medium">Focus / Useful</div>
+            <div id="usageFocusTime" class="text-xl sm:text-2xl font-bold text-emerald-400 tabular-nums mt-1">0m</div>
+            <div id="usageFocusPct" class="text-[10px] text-[var(--text-muted)] tabular-nums mt-0.5">0% of total</div>
+          </div>
+          <div class="glass-card rounded-2xl p-3.5 sm:p-4 border border-rose-500/20">
+            <div class="text-[11px] text-rose-300/90 font-medium">Distraction</div>
+            <div id="usageDistractionTime" class="text-xl sm:text-2xl font-bold text-rose-400 tabular-nums mt-1">0m</div>
+            <div id="usageDistractionPct" class="text-[10px] text-[var(--text-muted)] tabular-nums mt-0.5">0% of total</div>
           </div>
           <div class="glass-card rounded-2xl p-3.5 sm:p-4">
             <div class="text-[11px] text-[var(--text-muted)] font-medium">Sessions</div>
             <div id="usageSessionCount" class="text-xl sm:text-2xl font-bold text-amber-400 tabular-nums mt-1">0</div>
-            <div id="usageSessionSub" class="text-[10px] text-[var(--text-muted)] tabular-nums truncate"></div>
-          </div>
-          <div class="glass-card rounded-2xl p-3.5 sm:p-4 min-w-0">
-            <div class="text-[11px] text-[var(--text-muted)] font-medium">Top App</div>
-            <div id="usageTopAppName" class="text-sm sm:text-lg font-bold text-emerald-400 truncate mt-1.5">—</div>
-            <div id="usageTopAppTime" class="text-[10px] text-[var(--text-muted)] tabular-nums"></div>
+            <div id="usageNeutralSub" class="text-[10px] text-[var(--text-muted)] tabular-nums truncate mt-0.5">Neutral: 0m</div>
           </div>
         </div>
 
+        <!-- Smart 3-Line Summary Strip -->
+        <div id="usageSummaryStrip" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+
+        <!-- 24-Hour Stacked Activity Bar Chart -->
+        <div id="usageHourlyChartCard" class="glass-card rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-sky-400"></i>
+              <span class="font-bold">24-Hour Activity Pattern</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 text-[10px] text-[var(--text-muted)]">
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-400"></span>Focus</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400"></span>Neutral</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-rose-400"></span>Distraction</span>
+              <span class="inline-flex items-center gap-1"><span class="w-2 h-1 rounded-sm bg-amber-400"></span>Routine</span>
+            </div>
+          </div>
+          <div id="usageHourlyBars" class="flex items-end gap-[3px] h-28 pt-2"></div>
+          <div class="flex justify-between text-[9px] text-[var(--text-muted)] tabular-nums px-0.5">
+            <span>12 AM</span><span>4 AM</span><span>8 AM</span><span>12 PM</span><span>4 PM</span><span>8 PM</span><span>11 PM</span>
+          </div>
+          <div id="usageHourlySelectionInfo" class="text-[11px] text-[var(--text-muted)]">Tap any hour bar to filter the timeline below.</div>
+        </div>
+
+        <!-- App Drill-Down Drawer -->
+        <div id="usageAppDetailCard" class="hidden glass-card rounded-2xl p-4 space-y-3 border border-sky-500/30"></div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Top Apps with Category Tags & Filter -->
           <div class="glass-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold">Top Apps</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-bold">Top Apps <span class="text-[10px] font-normal text-[var(--text-muted)]">(tap to inspect)</span></span>
               <span id="usageAppsMeta" class="text-[10px] text-[var(--text-muted)] tabular-nums"></span>
             </div>
-            <div id="usageTopAppsList" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+            <div class="flex flex-wrap items-center gap-1 text-[10px]" id="usageAppCatFilterGroup">
+              <button type="button" data-usage-cat="all" class="usage-cat-filter-btn px-2.5 py-1 rounded-lg font-semibold bg-sky-500 text-black">All</button>
+              <button type="button" data-usage-cat="focus" class="usage-cat-filter-btn px-2.5 py-1 rounded-lg font-semibold border border-[var(--border-subtle)] text-emerald-300">Focus</button>
+              <button type="button" data-usage-cat="distraction" class="usage-cat-filter-btn px-2.5 py-1 rounded-lg font-semibold border border-[var(--border-subtle)] text-rose-300">Distraction</button>
+              <button type="button" data-usage-cat="neutral" class="usage-cat-filter-btn px-2.5 py-1 rounded-lg font-semibold border border-[var(--border-subtle)] text-[var(--text-muted)]">Neutral</button>
+            </div>
+            <div id="usageTopAppsList" class="space-y-2 max-h-[28rem] overflow-y-auto pr-1"></div>
           </div>
 
+          <!-- Session Timeline with Duration Filter, Hour Grouping & App Filter -->
           <div class="glass-card rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span class="font-bold">Session Timeline</span>
-              <div class="flex items-center p-0.5 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-[10px]">
-                <button type="button" data-usage-sort="desc" class="usage-sort-btn px-2 py-0.5 rounded font-semibold bg-sky-500 text-black">Latest</button>
-                <button type="button" data-usage-sort="asc" class="usage-sort-btn px-2 py-0.5 rounded font-semibold text-[var(--text-muted)]">12 AM →</button>
+              <div class="flex items-center gap-1.5">
+                <div class="flex items-center p-0.5 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-[10px]">
+                  <button type="button" data-usage-tview="hour" class="usage-tview-btn px-2 py-0.5 rounded font-semibold bg-sky-500 text-black">By Hour</button>
+                  <button type="button" data-usage-tview="flat" class="usage-tview-btn px-2 py-0.5 rounded font-semibold text-[var(--text-muted)]">Flat</button>
+                </div>
+                <div class="flex items-center p-0.5 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-[10px]">
+                  <button type="button" data-usage-sort="desc" class="usage-sort-btn px-2 py-0.5 rounded font-semibold bg-sky-500 text-black">Latest</button>
+                  <button type="button" data-usage-sort="asc" class="usage-sort-btn px-2 py-0.5 rounded font-semibold text-[var(--text-muted)]">12 AM →</button>
+                </div>
               </div>
             </div>
-            <div id="usageTimelineList" class="space-y-1.5 max-h-96 overflow-y-auto pr-1"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+              <div class="flex items-center gap-1">
+                <button type="button" data-usage-mindur="0" class="usage-mindur-btn px-2 py-0.5 rounded-lg font-semibold bg-sky-500 text-black">All</button>
+                <button type="button" data-usage-mindur="60000" class="usage-mindur-btn px-2 py-0.5 rounded-lg font-semibold border border-[var(--border-subtle)] text-[var(--text-muted)]">&ge; 1m</button>
+                <button type="button" data-usage-mindur="300000" class="usage-mindur-btn px-2 py-0.5 rounded-lg font-semibold border border-[var(--border-subtle)] text-[var(--text-muted)]">&ge; 5m</button>
+              </div>
+              <span id="usageTimelineMeta" class="text-[var(--text-muted)] tabular-nums"></span>
+            </div>
+            <div id="usageActiveFilterRow" class="hidden flex flex-wrap items-center gap-1.5 text-[10px]"></div>
+            <div id="usageTimelineList" class="space-y-1.5 max-h-[28rem] overflow-y-auto pr-1"></div>
           </div>
         </div>
 
@@ -798,7 +856,7 @@
             <h3 class="text-sm font-bold flex items-center gap-1.5">
               <i data-lucide="radar" class="w-4 h-4 text-amber-400"></i> Usage During Routine Blocks
             </h3>
-            <span class="text-[10px] text-[var(--text-muted)]">Time-wise blocks</span>
+            <span class="text-[10px] text-[var(--text-muted)]">Focus vs Distraction per block</span>
           </div>
           <div id="usageRoutineOverlapList" class="space-y-2 text-xs"></div>
         </div>
@@ -1107,6 +1165,9 @@
         </div>
         <div id="analyzeHealthFactors" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 text-xs"></div>
       </div>
+
+      <!-- Phone Usage Trend Card (IndexedDB + live scan) -->
+      <div id="analyzeUsageTrendCard" class="glass-card rounded-2xl p-4 sm:p-5 space-y-3 border border-sky-500/20"></div>
 
       <!-- Charts Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -2187,6 +2248,7 @@ Evening | 30m | Language Practice</pre>
                 daySnapshots: (parsed.daySnapshots && typeof parsed.daySnapshots === 'object') ? parsed.daySnapshots : {},
                 dayLocks: (parsed.dayLocks && typeof parsed.dayLocks === 'object') ? parsed.dayLocks : {},
                 taskLocks: (parsed.taskLocks && typeof parsed.taskLocks === 'object') ? parsed.taskLocks : {},
+                appCategories: (parsed.appCategories && typeof parsed.appCategories === 'object' && !Array.isArray(parsed.appCategories)) ? parsed.appCategories : {},
                 aiConfig: {
                   provider: (parsed.aiConfig && parsed.aiConfig.provider) || 'gemini',
                   apiKey: (parsed.aiConfig && !parsed.aiConfig.sessionOnly) ? (parsed.aiConfig.apiKey || '') : '',
@@ -2231,6 +2293,7 @@ Evening | 30m | Language Practice</pre>
           daySnapshots: {},
           dayLocks: {},
           taskLocks: {},
+          appCategories: {},
           aiConfig: { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', baseUrl: '', sessionOnly: true, lastAdvice: '', lastAdviceAt: '', lastStructured: null, quickFocus: 'interruptions', contextNote: '', settingsOpen: true, appliedAiActions: [], dismissedAiActions: [] },
           dismissedProposals: [],
           undoSnapshot: null,
@@ -3098,11 +3161,67 @@ Evening | 30m | Language Practice</pre>
         refreshIcons(document.getElementById('view-daylog'));
       }
 
-      // ===== Phone Usage Scanner Engine (APK Capacitor UsageStatsManager + IndexedDB History) =====
+      // ===== Phone Usage Scanner Engine (APK Capacitor UsageStatsManager + Analysis + IndexedDB History) =====
       const USAGE_GAP_MERGE_MS = 30 * 1000;
       let lastUsageRawPayload = null;
       let usageTimelineSort = 'desc';
+      let usageTimelineView = 'hour'; // 'hour' | 'flat'
+      let usageMinDurationMs = 0;     // 0 | 60000 | 300000
+      let usageAppCatFilter = 'all';  // 'all' | 'focus' | 'distraction' | 'neutral'
+      let usageSelectedAppPkg = null; // drill-down card
+      let usageFilterAppPkg = null;   // timeline app filter
+      let usageFilterHour = null;     // 0..23
       let usageScanning = false;
+
+      const USAGE_CAT_META = {
+        focus: { label: 'Focus', bar: 'bg-emerald-400', text: 'text-emerald-300', badge: 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300', dot: 'bg-emerald-400' },
+        neutral: { label: 'Neutral', bar: 'bg-sky-400', text: 'text-sky-300', badge: 'bg-sky-500/15 border-sky-500/30 text-sky-300', dot: 'bg-sky-400' },
+        distraction: { label: 'Distraction', bar: 'bg-rose-400', text: 'text-rose-300', badge: 'bg-rose-500/15 border-rose-500/35 text-rose-300', dot: 'bg-rose-400' }
+      };
+
+      function getAutoSuggestedAppCategory(pkg, appName) {
+        const pLow = String(pkg || '').toLowerCase();
+        const aLow = String(appName || '').toLowerCase();
+        const exactFocusPkgs = [
+          'com.google.android.keep', 'com.google.android.apps.docs', 'com.google.android.apps.meetings',
+          'com.google.android.apps.tachyon', 'us.zoom.videomeetings', 'com.ichi2.anki',
+          'com.google.android.apps.classroom', 'com.openai.chatgpt', 'org.lichess.mobilev2'
+        ];
+        if (exactFocusPkgs.some(pre => pLow === pre || pLow.startsWith(pre + '.'))) return 'focus';
+        const tokens = new Set((`${pLow} ${aLow}`).split(/[^a-z0-9]+/).filter(Boolean));
+        const focusTokens = [
+          'chatgpt', 'openai', 'claude', 'gemini', 'docs', 'sheets', 'slides', 'notion', 'obsidian',
+          'anki', 'duolingo', 'khan', 'coursera', 'udemy', 'github', 'vscode', 'termux', 'acode',
+          'lichess', 'chess', 'calculator', 'calendar', 'tasks', 'kindle', 'pdf', 'sakusha',
+          'classroom', 'study', 'dictionary'
+        ];
+        const distractionTokens = [
+          'instagram', 'youtube', 'tiktok', 'snapchat', 'reddit', 'twitter', 'facebook', 'pinterest',
+          'netflix', 'primevideo', 'hotstar', 'jiocinema', 'moviebox', 'twitch', 'discord',
+          'bgmi', 'pubg', 'freefire', 'codm', 'clash', 'roblox', 'minecraft', 'spotify', 'wynk', 'shorts'
+        ];
+        if (focusTokens.some(t => tokens.has(t))) return 'focus';
+        if (distractionTokens.some(t => tokens.has(t))) return 'distraction';
+        return 'neutral';
+      }
+
+      function getAppCategory(pkg, appName) {
+        const map = state.appCategories || {};
+        const saved = map[pkg];
+        if (saved === 'focus' || saved === 'neutral' || saved === 'distraction') {
+          return { cat: saved, isAuto: false };
+        }
+        return { cat: getAutoSuggestedAppCategory(pkg, appName), isAuto: true };
+      }
+
+      function setAppCategory(pkg, cat) {
+        if (!pkg || !['focus', 'neutral', 'distraction'].includes(cat)) return;
+        if (!state.appCategories || typeof state.appCategories !== 'object' || Array.isArray(state.appCategories)) state.appCategories = {};
+        state.appCategories[pkg] = cat;
+        saveState();
+        if (lastUsageRawPayload) renderUsageReport();
+        renderAnalyzeUsageTrendCard();
+      }
 
       function getCapUsageStats() {
         try {
@@ -3124,9 +3243,75 @@ Evening | 30m | Language Practice</pre>
         return m === 0 ? `${h}h` : `${h}h ${m}m`;
       }
 
+      function formatHourLabel(h) {
+        const hr = ((h % 24) + 24) % 24;
+        if (hr === 0) return '12 AM';
+        if (hr < 12) return `${hr} AM`;
+        if (hr === 12) return '12 PM';
+        return `${hr - 12} PM`;
+      }
+
       function formatClockFromMs(ms) {
         const dt = new Date(ms);
         return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function computeHourlyBuckets(sessions) {
+        const hours = Array.from({ length: 24 }, (_, h) => ({
+          hour: h,
+          focusMs: 0,
+          neutralMs: 0,
+          distractionMs: 0,
+          totalMs: 0,
+          sessionCount: 0
+        }));
+        sessions.forEach(s => {
+          const { cat } = getAppCategory(s.packageName, s.appName);
+          const startDt = new Date(s.start);
+          const startH = startDt.getHours();
+          if (startH >= 0 && startH < 24) hours[startH].sessionCount += 1;
+
+          // Distribute active duration across hours proportionally (accurate for merged sessions)
+          const totalSpan = Math.max(1, s.end - s.start);
+          let cursor = s.start;
+          const activeMs = s.durationMs > 0 ? s.durationMs : 0;
+          let remainingActive = activeMs;
+          while (cursor < s.end && remainingActive > 0) {
+            const cDt = new Date(cursor);
+            const h = cDt.getHours();
+            const nextHour = new Date(cDt.getFullYear(), cDt.getMonth(), cDt.getDate(), h + 1, 0, 0, 0).getTime();
+            const sliceEnd = Math.min(s.end, nextHour);
+            const sliceSpan = Math.max(0, sliceEnd - cursor);
+            const alloc = sliceEnd === s.end
+              ? remainingActive
+              : Math.min(remainingActive, Math.round(activeMs * (sliceSpan / totalSpan)));
+            if (h >= 0 && h < 24 && alloc > 0) {
+              hours[h].totalMs += alloc;
+              if (cat === 'focus') hours[h].focusMs += alloc;
+              else if (cat === 'distraction') hours[h].distractionMs += alloc;
+              else hours[h].neutralMs += alloc;
+              remainingActive -= alloc;
+            }
+            if (sliceEnd <= cursor) break;
+            cursor = sliceEnd;
+          }
+        });
+        return hours;
+      }
+
+      function getRoutineHoursSet(dateStr) {
+        const set = new Set();
+        const timed = getRoutinesForDate(dateStr).filter(r => r.mode === 'time' && r.start && r.end);
+        timed.forEach(r => {
+          const sMin = timeToMins(r.start);
+          let eMin = timeToMins(r.end);
+          if (eMin === sMin) return;
+          if (eMin < sMin) eMin += 1440;
+          const sH = Math.floor(sMin / 60);
+          const eH = Math.floor((eMin - 1) / 60);
+          for (let h = sH; h <= eH; h++) set.add(h % 24);
+        });
+        return set;
       }
 
       function processUsageSessions(rawSessions, opts) {
@@ -3152,11 +3337,7 @@ Evening | 30m | Language Practice</pre>
         for (let i = 0; i < filtered.length; i++) {
           const cur = filtered[i];
           const prev = merged.length ? merged[merged.length - 1] : null;
-          if (
-            prev &&
-            prev.packageName === cur.packageName &&
-            cur.start < prev.end
-          ) {
+          if (prev && prev.packageName === cur.packageName && cur.start < prev.end) {
             const tailMs = Math.max(0, cur.end - prev.end);
             prev.end = Math.max(prev.end, cur.end);
             prev.durationMs += tailMs;
@@ -3178,26 +3359,81 @@ Evening | 30m | Language Practice</pre>
 
         const appMap = {};
         let totalMs = 0;
+        let focusMs = 0;
+        let neutralMs = 0;
+        let distractionMs = 0;
+        let longestSession = null;
+
         merged.forEach(s => {
           totalMs += s.durationMs;
-          if (!appMap[s.packageName]) {
-            appMap[s.packageName] = { packageName: s.packageName, appName: s.appName, durationMs: 0, sessionCount: 0 };
+          const { cat, isAuto } = getAppCategory(s.packageName, s.appName);
+          if (cat === 'focus') focusMs += s.durationMs;
+          else if (cat === 'distraction') distractionMs += s.durationMs;
+          else neutralMs += s.durationMs;
+
+          if (!longestSession || s.durationMs > longestSession.durationMs) {
+            longestSession = s;
           }
-          appMap[s.packageName].durationMs += s.durationMs;
-          appMap[s.packageName].sessionCount += 1;
+
+          if (!appMap[s.packageName]) {
+            appMap[s.packageName] = {
+              packageName: s.packageName,
+              appName: s.appName,
+              category: cat,
+              isAutoCategory: isAuto,
+              durationMs: 0,
+              sessionCount: 0,
+              longestMs: 0,
+              hourMs: {}
+            };
+          }
+          const a = appMap[s.packageName];
+          a.durationMs += s.durationMs;
+          a.sessionCount += 1;
+          if (s.durationMs > a.longestMs) a.longestMs = s.durationMs;
+          const h = new Date(s.start).getHours();
+          a.hourMs[h] = (a.hourMs[h] || 0) + s.durationMs;
         });
+
+        const apps = Object.values(appMap).map(a => {
+          const peakEntry = Object.entries(a.hourMs).sort((x, y) => y[1] - x[1])[0];
+          return {
+            packageName: a.packageName,
+            appName: a.appName,
+            category: a.category,
+            isAutoCategory: a.isAutoCategory,
+            durationMs: a.durationMs,
+            sessionCount: a.sessionCount,
+            avgMs: a.sessionCount > 0 ? Math.round(a.durationMs / a.sessionCount) : 0,
+            longestMs: a.longestMs,
+            peakHour: peakEntry ? Number(peakEntry[0]) : null
+          };
+        }).sort((a, b) => b.durationMs - a.durationMs);
+
+        const hourly = computeHourlyBuckets(merged);
+        const peakHourObj = [...hourly].sort((a, b) => b.totalMs - a.totalMs)[0];
+        const mostOpened = [...apps].sort((a, b) => b.sessionCount - a.sessionCount)[0] || null;
 
         return {
           rawCount: filtered.length,
           sessions: merged,
-          apps: Object.values(appMap).sort((a, b) => b.durationMs - a.durationMs),
-          totalMs
+          apps,
+          totalMs,
+          focusMs,
+          neutralMs,
+          distractionMs,
+          hourly,
+          peakHour: (peakHourObj && peakHourObj.totalMs > 0) ? peakHourObj : null,
+          mostOpened,
+          longestSession
         };
       }
 
       function computeRoutineUsageOverlap(sessions) {
         const today = getTodayISO();
-        const timed = getRoutinesForDate(today).filter(r => r.mode === 'time' && r.start && r.end);
+        const timed = getRoutinesForDate(today)
+          .filter(r => r.mode === 'time' && r.start && r.end)
+          .sort((a, b) => timeToMins(a.start) - timeToMins(b.start));
         const [y, mo, d] = today.split('-').map(Number);
 
         return timed.map(r => {
@@ -3209,17 +3445,106 @@ Evening | 30m | Language Practice</pre>
 
           const byApp = {};
           let overlapTotal = 0;
+          let focusMs = 0;
+          let neutralMs = 0;
+          let distractionMs = 0;
           sessions.forEach(ses => {
             const rawOv = Math.min(ses.end, blockEnd) - Math.max(ses.start, blockStart);
             if (rawOv > 0) {
               const ov = ses.durationMs > 0 ? Math.min(rawOv, ses.durationMs) : rawOv;
               overlapTotal += ov;
-              byApp[ses.appName] = (byApp[ses.appName] || 0) + ov;
+              const { cat } = getAppCategory(ses.packageName, ses.appName);
+              if (cat === 'focus') focusMs += ov;
+              else if (cat === 'distraction') distractionMs += ov;
+              else neutralMs += ov;
+              if (!byApp[ses.appName]) byApp[ses.appName] = { ms: 0, cat };
+              byApp[ses.appName].ms += ov;
             }
           });
-          const topApps = Object.entries(byApp).sort((a, b) => b[1] - a[1]).slice(0, 3);
-          return { routine: r, overlapMs: overlapTotal, topApps };
-        }).filter(x => x.overlapMs >= 60000);
+          const topApps = Object.entries(byApp)
+            .sort((a, b) => b[1].ms - a[1].ms)
+            .slice(0, 3)
+            .map(([name, info]) => ({ name, ms: info.ms, cat: info.cat }));
+          return { routine: r, overlapMs: overlapTotal, focusMs, neutralMs, distractionMs, topApps };
+        });
+      }
+
+      function renderUsageAppDetailCard(report) {
+        const card = document.getElementById('usageAppDetailCard');
+        if (!card) return;
+        const app = usageSelectedAppPkg ? report.apps.find(a => a.packageName === usageSelectedAppPkg) : null;
+        if (!app) {
+          card.classList.add('hidden');
+          card.innerHTML = '';
+          return;
+        }
+        card.classList.remove('hidden');
+        const meta = USAGE_CAT_META[app.category] || USAGE_CAT_META.neutral;
+        const isFiltered = usageFilterAppPkg === app.packageName;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${meta.dot} shrink-0"></span>
+                <span class="font-bold text-sm truncate">${escapeHtml(app.appName)}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded border ${meta.badge}">${meta.label}${app.isAutoCategory ? ' · auto' : ''}</span>
+              </div>
+              <div class="text-[10px] text-[var(--text-muted)] truncate mt-0.5">${escapeHtml(app.packageName)}</div>
+            </div>
+            <button type="button" id="usageCloseAppDetailBtn" class="p-1 rounded-lg hover:bg-white/10 text-[var(--text-muted)]" aria-label="Close app details">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Opens</div>
+              <div class="font-bold tabular-nums mt-0.5">${app.sessionCount}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Avg Session</div>
+              <div class="font-bold tabular-nums mt-0.5">${formatDurationMs(app.avgMs)}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Longest</div>
+              <div class="font-bold tabular-nums mt-0.5">${formatDurationMs(app.longestMs)}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Peak Hour</div>
+              <div class="font-bold tabular-nums mt-0.5">${app.peakHour !== null ? formatHourLabel(app.peakHour) : '—'}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span class="text-[var(--text-muted)] mr-1">Tag:</span>
+              ${['focus', 'neutral', 'distraction'].map(c => {
+                const cm = USAGE_CAT_META[c];
+                const active = app.category === c;
+                return `<button type="button" data-usage-set-cat="${c}" data-usage-pkg="${escapeHtml(app.packageName)}" class="usage-set-cat-btn px-2.5 py-1 rounded-lg border text-[10px] font-semibold transition ${
+                  active ? cm.badge + ' ring-1 ring-white/30' : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:bg-white/10'
+                }">${cm.label}</button>`;
+              }).join('')}
+            </div>
+            <button type="button" id="usageFilterToAppBtn" data-usage-pkg="${escapeHtml(app.packageName)}" class="px-3 py-1 rounded-lg text-[10px] font-semibold border transition ${
+              isFiltered ? 'border-amber-500/40 bg-amber-500/15 text-amber-300' : 'border-sky-500/35 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20'
+            }">${isFiltered ? 'Clear Timeline Filter' : 'Show Only in Timeline'}</button>
+          </div>
+        `;
+        refreshIcons(card);
+        const closeBtn = document.getElementById('usageCloseAppDetailBtn');
+        if (closeBtn) closeBtn.addEventListener('click', () => {
+          usageSelectedAppPkg = null;
+          renderUsageReport();
+        });
+        card.querySelectorAll('.usage-set-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            setAppCategory(btn.dataset.usagePkg, btn.dataset.usageSetCat);
+          });
+        });
+        const filterBtn = document.getElementById('usageFilterToAppBtn');
+        if (filterBtn) filterBtn.addEventListener('click', () => {
+          usageFilterAppPkg = (usageFilterAppPkg === app.packageName) ? null : app.packageName;
+          renderUsageReport();
+        });
       }
 
       function renderUsageReport() {
@@ -3230,6 +3555,8 @@ Evening | 30m | Language Practice</pre>
         const hideLauncher = !document.getElementById('usageHideLauncher') || document.getElementById('usageHideLauncher').checked;
         const hideSelf = !document.getElementById('usageHideSelf') || document.getElementById('usageHideSelf').checked;
         const report = processUsageSessions(lastUsageRawPayload.rawSessions, { hideLauncher, hideSelf });
+        if (usageSelectedAppPkg && !report.apps.some(a => a.packageName === usageSelectedAppPkg)) usageSelectedAppPkg = null;
+        if (usageFilterAppPkg && !report.apps.some(a => a.packageName === usageFilterAppPkg)) usageFilterAppPkg = null;
 
         area.classList.remove('hidden');
         if (saveBtn) {
@@ -3237,6 +3564,7 @@ Evening | 30m | Language Practice</pre>
           saveBtn.classList.remove('opacity-40', 'cursor-not-allowed');
         }
 
+        // KPI cards
         document.getElementById('usageTotalTime').textContent = formatDurationMs(report.totalMs);
         document.getElementById('usageSessionCount').textContent = String(report.sessions.length);
         const mergedDiff = report.rawCount - report.sessions.length;
@@ -3244,83 +3572,323 @@ Evening | 30m | Language Practice</pre>
           ? `${mergedDiff} gap(s) merged`
           : `${lastUsageRawPayload.eventsCount || 0} events`;
 
-        const top = report.apps[0] || null;
-        document.getElementById('usageTopAppName').textContent = top ? top.appName : '—';
-        document.getElementById('usageTopAppTime').textContent = top ? formatDurationMs(top.durationMs) : '';
-        document.getElementById('usageAppsMeta').textContent = `${report.apps.length} app(s)`;
+        const fPct = report.totalMs > 0 ? Math.round((report.focusMs / report.totalMs) * 100) : 0;
+        const dPct = report.totalMs > 0 ? Math.round((report.distractionMs / report.totalMs) * 100) : 0;
+        document.getElementById('usageFocusTime').textContent = formatDurationMs(report.focusMs);
+        document.getElementById('usageFocusPct').textContent = `${fPct}% of total`;
+        document.getElementById('usageDistractionTime').textContent = formatDurationMs(report.distractionMs);
+        document.getElementById('usageDistractionPct').textContent = `${dPct}% of total`;
+        document.getElementById('usageNeutralSub').textContent = `Neutral: ${formatDurationMs(report.neutralMs)}`;
+
+        // Smart 3-line summary strip
+        const strip = document.getElementById('usageSummaryStrip');
+        if (strip) {
+          const peakText = report.peakHour
+            ? `${formatHourLabel(report.peakHour.hour)} · ${formatDurationMs(report.peakHour.totalMs)}`
+            : 'No activity';
+          const openText = report.mostOpened
+            ? `${escapeHtml(report.mostOpened.appName)} · ${report.mostOpened.sessionCount} opens`
+            : '—';
+          const longText = report.longestSession
+            ? `${escapeHtml(report.longestSession.appName)} · ${formatDurationMs(report.longestSession.durationMs)}`
+            : '—';
+          strip.innerHTML = `
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-[var(--text-muted)]">Peak hour</span>
+              <span class="font-bold text-amber-300 tabular-nums truncate">${peakText}</span>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-[var(--text-muted)]">Most opened</span>
+              <span class="font-bold text-sky-300 tabular-nums truncate">${openText}</span>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-[var(--text-muted)]">Longest session</span>
+              <span class="font-bold text-emerald-300 tabular-nums truncate">${longText}</span>
+            </div>
+          `;
+        }
+
+        // 24-hour stacked bar chart
+        const barsEl = document.getElementById('usageHourlyBars');
+        const hourInfoEl = document.getElementById('usageHourlySelectionInfo');
+        if (barsEl) {
+          const maxHMs = Math.max(60000, ...report.hourly.map(h => h.totalMs));
+          const routineHours = getRoutineHoursSet(lastUsageRawPayload.date || getTodayISO());
+          barsEl.innerHTML = report.hourly.map(h => {
+            const totalPct = h.totalMs > 0 ? Math.max(8, Math.round((h.totalMs / maxHMs) * 100)) : 3;
+            const fShare = h.totalMs > 0 ? Math.round((h.focusMs / h.totalMs) * 100) : 0;
+            const dShare = h.totalMs > 0 ? Math.min(100 - fShare, Math.round((h.distractionMs / h.totalMs) * 100)) : 0;
+            const nShare = h.totalMs > 0 ? Math.max(0, 100 - fShare - dShare) : 0;
+            const isSel = usageFilterHour === h.hour;
+            const hasRoutine = routineHours.has(h.hour);
+            return `
+              <button type="button" data-usage-hour="${h.hour}" title="${formatHourLabel(h.hour)}: ${formatDurationMs(h.totalMs)} (${h.sessionCount} opens)" class="usage-hour-bar-btn flex-1 h-full flex flex-col justify-end items-center gap-1 group">
+                <div class="w-full rounded-t-sm overflow-hidden flex flex-col justify-end transition ${isSel ? 'ring-2 ring-amber-300' : 'group-hover:opacity-85'}" style="height:${totalPct}%">
+                  ${h.totalMs > 0 ? `
+                    ${dShare > 0 ? `<div class="w-full bg-rose-400" style="height:${dShare}%"></div>` : ''}
+                    ${nShare > 0 ? `<div class="w-full bg-sky-400" style="height:${nShare}%"></div>` : ''}
+                    ${fShare > 0 ? `<div class="w-full bg-emerald-400" style="height:${fShare}%"></div>` : ''}
+                  ` : `<div class="w-full h-full bg-white/10"></div>`}
+                </div>
+                <div class="w-full h-1 rounded-full ${hasRoutine ? 'bg-amber-400/80' : 'bg-transparent'}"></div>
+              </button>
+            `;
+          }).join('');
+          barsEl.querySelectorAll('.usage-hour-bar-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const hr = Number(btn.dataset.usageHour);
+              usageFilterHour = (usageFilterHour === hr) ? null : hr;
+              renderUsageReport();
+            });
+          });
+        }
+        if (hourInfoEl) {
+          if (usageFilterHour !== null) {
+            const hb = report.hourly[usageFilterHour];
+            hourInfoEl.innerHTML = `<span class="text-amber-300 font-semibold">${formatHourLabel(usageFilterHour)}:</span> ${formatDurationMs(hb.totalMs)} total • <span class="text-emerald-300">${formatDurationMs(hb.focusMs)} focus</span> • <span class="text-rose-300">${formatDurationMs(hb.distractionMs)} distraction</span> • ${hb.sessionCount} opens`;
+          } else {
+            hourInfoEl.textContent = 'Tap any hour bar to filter the timeline below.';
+          }
+        }
+
+        // App Drill-Down Card
+        renderUsageAppDetailCard(report);
+
+        // Top Apps (filtered by category pill)
+        const filteredApps = usageAppCatFilter === 'all'
+          ? report.apps
+          : report.apps.filter(a => a.category === usageAppCatFilter);
+        document.getElementById('usageAppsMeta').textContent = `${filteredApps.length} / ${report.apps.length} app(s)`;
 
         const topList = document.getElementById('usageTopAppsList');
-        if (!report.apps.length) {
-          topList.innerHTML = `<div class="rounded-xl bg-black/20 border border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No app usage sessions found for today.</div>`;
+        if (!filteredApps.length) {
+          topList.innerHTML = `<div class="rounded-xl bg-black/20 border border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No apps match this filter.</div>`;
         } else {
-          const maxMs = Math.max(1, report.apps[0].durationMs);
-          topList.innerHTML = report.apps.slice(0, 15).map((app, idx) => {
+          const maxMs = Math.max(1, filteredApps[0].durationMs);
+          topList.innerHTML = filteredApps.slice(0, 30).map((app, idx) => {
             const share = report.totalMs > 0 ? Math.round((app.durationMs / report.totalMs) * 100) : 0;
             const barW = Math.max(4, Math.round((app.durationMs / maxMs) * 100));
+            const cm = USAGE_CAT_META[app.category] || USAGE_CAT_META.neutral;
+            const isSel = usageSelectedAppPkg === app.packageName;
             return `
-              <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5 space-y-1.5 text-xs">
+              <button type="button" data-usage-app-open="${escapeHtml(app.packageName)}" class="usage-app-card-btn w-full text-left rounded-xl bg-black/25 border ${isSel ? 'border-sky-400/70 bg-sky-500/10' : 'border-[var(--border-subtle)] hover:border-white/25'} p-2.5 space-y-1.5 text-xs transition">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0 flex items-center gap-2">
                     <span class="text-[10px] text-[var(--text-muted)] w-4 tabular-nums">${idx + 1}.</span>
                     <span class="font-semibold truncate" title="${escapeHtml(app.packageName)}">${escapeHtml(app.appName)}</span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded border ${cm.badge} shrink-0">${cm.label}</span>
                   </div>
                   <div class="shrink-0 text-right tabular-nums">
-                    <span class="font-bold text-sky-300">${formatDurationMs(app.durationMs)}</span>
+                    <span class="font-bold ${cm.text}">${formatDurationMs(app.durationMs)}</span>
                     <span class="text-[10px] text-[var(--text-muted)] ml-1">${share}%</span>
                   </div>
                 </div>
                 <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-                  <div class="h-full rounded-full bg-sky-400" style="width:${barW}%"></div>
+                  <div class="h-full rounded-full ${cm.bar}" style="width:${barW}%"></div>
                 </div>
                 <div class="text-[10px] text-[var(--text-muted)] flex justify-between gap-2">
-                  <span>${app.sessionCount} session(s)</span>
-                  <span class="truncate opacity-65">${escapeHtml(app.packageName)}</span>
+                  <span>${app.sessionCount} opens • avg ${formatDurationMs(app.avgMs)}</span>
+                  <span class="truncate opacity-60">${app.peakHour !== null ? 'Peak ' + formatHourLabel(app.peakHour) : ''}</span>
                 </div>
+              </button>
+            `;
+          }).join('');
+          topList.querySelectorAll('.usage-app-card-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const pkg = btn.dataset.usageAppOpen;
+              usageSelectedAppPkg = (usageSelectedAppPkg === pkg) ? null : pkg;
+              renderUsageReport();
+            });
+          });
+        }
+
+        // Active timeline filter chips
+        const filterRow = document.getElementById('usageActiveFilterRow');
+        const filterChips = [];
+        if (usageFilterAppPkg) {
+          const found = report.apps.find(a => a.packageName === usageFilterAppPkg);
+          filterChips.push(`<button type="button" id="usageClearAppFilterBtn" class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/35 text-sky-300 font-semibold">App: ${escapeHtml(found ? found.appName : usageFilterAppPkg)} ×</button>`);
+        }
+        if (usageFilterHour !== null) {
+          filterChips.push(`<button type="button" id="usageClearHourFilterBtn" class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-300 font-semibold">Hour: ${formatHourLabel(usageFilterHour)} ×</button>`);
+        }
+        if (filterRow) {
+          if (filterChips.length) {
+            filterRow.classList.remove('hidden');
+            filterRow.innerHTML = filterChips.join('');
+            const cApp = document.getElementById('usageClearAppFilterBtn');
+            if (cApp) cApp.addEventListener('click', () => { usageFilterAppPkg = null; renderUsageReport(); });
+            const cHr = document.getElementById('usageClearHourFilterBtn');
+            if (cHr) cHr.addEventListener('click', () => { usageFilterHour = null; renderUsageReport(); });
+          } else {
+            filterRow.classList.add('hidden');
+            filterRow.innerHTML = '';
+          }
+        }
+
+        // Filtered sessions for timeline
+        let tSessions = report.sessions.filter(s => s.durationMs >= usageMinDurationMs);
+        if (usageFilterAppPkg) tSessions = tSessions.filter(s => s.packageName === usageFilterAppPkg);
+        if (usageFilterHour !== null) tSessions = tSessions.filter(s => new Date(s.start).getHours() === usageFilterHour);
+        const ordered = usageTimelineSort === 'desc' ? [...tSessions].reverse() : tSessions;
+
+        const tMeta = document.getElementById('usageTimelineMeta');
+        if (tMeta) {
+          tMeta.textContent = ordered.length > 120 && usageTimelineView === 'flat'
+            ? `Showing 120 of ${ordered.length}`
+            : `${ordered.length} session(s)`;
+        }
+
+        const timelineList = document.getElementById('usageTimelineList');
+        if (!ordered.length) {
+          timelineList.innerHTML = `<div class="rounded-xl bg-black/20 border border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No sessions match the current filters.</div>`;
+        } else if (usageTimelineView === 'hour') {
+          const buckets = new Map();
+          ordered.forEach(s => {
+            const h = new Date(s.start).getHours();
+            if (!buckets.has(h)) buckets.set(h, []);
+            buckets.get(h).push(s);
+          });
+          const hoursOrder = [...buckets.keys()].sort((a, b) => usageTimelineSort === 'desc' ? b - a : a - b);
+          timelineList.innerHTML = hoursOrder.map((h, idx) => {
+            const list = buckets.get(h);
+            let hTot = 0, hFoc = 0, hDis = 0;
+            list.forEach(s => {
+              hTot += s.durationMs;
+              const { cat } = getAppCategory(s.packageName, s.appName);
+              if (cat === 'focus') hFoc += s.durationMs;
+              else if (cat === 'distraction') hDis += s.durationMs;
+            });
+            const openAttr = (idx === 0 || usageFilterHour !== null || usageFilterAppPkg) ? 'open' : '';
+            return `
+              <details ${openAttr} class="rounded-xl bg-black/20 border border-[var(--border-subtle)] overflow-hidden">
+                <summary class="px-3 py-2 flex items-center justify-between gap-2 cursor-pointer select-none text-xs hover:bg-white/5">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-bold tabular-nums">${formatHourLabel(h)}</span>
+                    <span class="text-[10px] text-[var(--text-muted)]">${list.length} open(s)</span>
+                    ${hFoc >= 60000 ? `<span class="text-[9px] text-emerald-300 tabular-nums">${formatDurationMs(hFoc)} focus</span>` : ''}
+                    ${hDis >= 60000 ? `<span class="text-[9px] text-rose-300 tabular-nums">${formatDurationMs(hDis)} dist</span>` : ''}
+                  </div>
+                  <span class="font-bold text-sky-300 tabular-nums shrink-0">${formatDurationMs(hTot)}</span>
+                </summary>
+                <div class="px-2 pb-2 pt-1 space-y-1 border-t border-[var(--border-subtle)]">
+                  ${list.slice(0, 60).map(s => {
+                    const { cat } = getAppCategory(s.packageName, s.appName);
+                    const cm = USAGE_CAT_META[cat] || USAGE_CAT_META.neutral;
+                    return `
+                      <div class="rounded-lg bg-black/25 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0 flex items-center gap-2">
+                          <span class="w-1.5 h-1.5 rounded-full ${cm.dot} shrink-0"></span>
+                          <div class="min-w-0">
+                            <div class="font-medium truncate">${escapeHtml(s.appName)}</div>
+                            <div class="text-[10px] text-[var(--text-muted)] tabular-nums">${formatClockFromMs(s.start)} – ${formatClockFromMs(s.end)}${s.mergedCount > 1 ? ` • merged ${s.mergedCount}` : ''}</div>
+                          </div>
+                        </div>
+                        <span class="text-[11px] font-bold ${cm.text} tabular-nums shrink-0">${formatDurationMs(s.durationMs)}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                  ${list.length > 60 ? `<div class="text-[10px] text-center text-[var(--text-muted)] py-1">+${list.length - 60} more in this hour</div>` : ''}
+                </div>
+              </details>
+            `;
+          }).join('');
+        } else {
+          timelineList.innerHTML = ordered.slice(0, 120).map(s => {
+            const { cat } = getAppCategory(s.packageName, s.appName);
+            const cm = USAGE_CAT_META[cat] || USAGE_CAT_META.neutral;
+            return `
+              <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0 flex items-center gap-2">
+                  <span class="w-1.5 h-1.5 rounded-full ${cm.dot} shrink-0"></span>
+                  <div class="min-w-0">
+                    <div class="font-semibold truncate">${escapeHtml(s.appName)}</div>
+                    <div class="text-[10px] text-[var(--text-muted)] tabular-nums">
+                      ${formatClockFromMs(s.start)} – ${formatClockFromMs(s.end)}${s.mergedCount > 1 ? ` • merged ${s.mergedCount}` : ''}
+                    </div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-lg border ${cm.badge} font-bold text-[11px] tabular-nums shrink-0">${formatDurationMs(s.durationMs)}</span>
               </div>
             `;
           }).join('');
         }
 
-        const timelineList = document.getElementById('usageTimelineList');
-        const ordered = usageTimelineSort === 'desc' ? [...report.sessions].reverse() : report.sessions;
-        if (!ordered.length) {
-          timelineList.innerHTML = `<div class="rounded-xl bg-black/20 border border-[var(--border-subtle)] p-4 text-center text-xs text-[var(--text-muted)]">No sessions to display.</div>`;
-        } else {
-          timelineList.innerHTML = ordered.slice(0, 80).map(s => `
-            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <div class="font-semibold truncate">${escapeHtml(s.appName)}</div>
-                <div class="text-[10px] text-[var(--text-muted)] tabular-nums">
-                  ${formatClockFromMs(s.start)} – ${formatClockFromMs(s.end)}${s.mergedCount > 1 ? ` • merged ${s.mergedCount}` : ''}
-                </div>
-              </div>
-              <span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 font-bold text-[11px] tabular-nums shrink-0">${formatDurationMs(s.durationMs)}</span>
-            </div>
-          `).join('');
-        }
-
+        // Upgraded Routine Block Overlap Check (shows ALL timed blocks)
         const ovEl = document.getElementById('usageRoutineOverlapList');
         if (ovEl) {
           const overlaps = computeRoutineUsageOverlap(report.sessions);
           ovEl.innerHTML = overlaps.length
-            ? overlaps.map(x => `
-              <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-semibold truncate">${escapeHtml(x.routine.title)} <span class="text-[10px] font-normal text-[var(--text-muted)] tabular-nums">(${x.routine.start}–${x.routine.end})</span></div>
-                  <div class="text-[11px] text-[var(--text-muted)]">${x.topApps.map(([name, ms]) => `${escapeHtml(name)} ${formatDurationMs(ms)}`).join(' • ')}</div>
+            ? overlaps.map(x => {
+              const isClean = x.overlapMs < 60000;
+              const appsHtml = x.topApps.map(a => {
+                const cm = USAGE_CAT_META[a.cat] || USAGE_CAT_META.neutral;
+                return `<span class="${cm.text}">${escapeHtml(a.name)} ${formatDurationMs(a.ms)}</span>`;
+              }).join(' • ');
+              return `
+                <div class="rounded-xl bg-black/25 border ${isClean ? 'border-emerald-500/25' : (x.distractionMs >= 60000 ? 'border-rose-500/30' : 'border-[var(--border-subtle)]')} p-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-semibold truncate">${escapeHtml(x.routine.title)} <span class="text-[10px] font-normal text-[var(--text-muted)] tabular-nums">(${escapeHtml(x.routine.start)}–${escapeHtml(x.routine.end)})</span></div>
+                    <div class="text-[11px] text-[var(--text-muted)]">${isClean ? 'Minimal phone use — clean block' : appsHtml}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0 tabular-nums text-[10px] font-bold">
+                    ${isClean
+                      ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">Clean</span>`
+                      : `
+                        ${x.focusMs >= 60000 ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">Focus ${formatDurationMs(x.focusMs)}</span>` : ''}
+                        ${x.distractionMs >= 60000 ? `<span class="px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300">Dist ${formatDurationMs(x.distractionMs)}</span>` : ''}
+                        ${x.neutralMs >= 60000 ? `<span class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300">Neut ${formatDurationMs(x.neutralMs)}</span>` : ''}
+                        ${x.focusMs < 60000 && x.distractionMs < 60000 && x.neutralMs < 60000 ? `<span class="px-2 py-0.5 rounded-lg bg-white/10 border border-white/20 text-[var(--text-main)]">${formatDurationMs(x.overlapMs)}</span>` : ''}
+                      `
+                    }
+                  </div>
                 </div>
-                <span class="text-[11px] font-bold text-amber-300 tabular-nums shrink-0">${formatDurationMs(x.overlapMs)}</span>
-              </div>
-            `).join('')
-            : `<div class="text-[var(--text-muted)]">No significant phone usage (&ge;1m) overlapped your time-wise routine blocks today.</div>`;
+              `;
+            }).join('')
+            : `<div class="text-[var(--text-muted)]">Add time-wise routine blocks in Build Routine to track phone overlap.</div>`;
         }
 
+        // Sync button active states
         document.querySelectorAll('.usage-sort-btn').forEach(btn => {
           const active = btn.dataset.usageSort === usageTimelineSort;
-          btn.className = `usage-sort-btn px-2 py-0.5 rounded font-semibold ${
-            active ? 'bg-sky-500 text-black' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'
-          }`;
+          btn.className = `usage-sort-btn px-2 py-0.5 rounded font-semibold ${active ? 'bg-sky-500 text-black' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`;
         });
+        document.querySelectorAll('.usage-tview-btn').forEach(btn => {
+          const active = btn.dataset.usageTview === usageTimelineView;
+          btn.className = `usage-tview-btn px-2 py-0.5 rounded font-semibold ${active ? 'bg-sky-500 text-black' : 'text-[var(--text-muted)] hover:text-[var(--text-main)]'}`;
+        });
+        document.querySelectorAll('.usage-mindur-btn').forEach(btn => {
+          const active = Number(btn.dataset.usageMindur) === usageMinDurationMs;
+          btn.className = `usage-mindur-btn px-2 py-0.5 rounded-lg font-semibold ${active ? 'bg-sky-500 text-black' : 'border border-[var(--border-subtle)] text-[var(--text-muted)]'}`;
+        });
+        document.querySelectorAll('.usage-cat-filter-btn').forEach(btn => {
+          const active = btn.dataset.usageCat === usageAppCatFilter;
+          const cat = btn.dataset.usageCat;
+          const base = cat === 'focus' ? 'text-emerald-300' : cat === 'distraction' ? 'text-rose-300' : 'text-[var(--text-muted)]';
+          btn.className = `usage-cat-filter-btn px-2.5 py-1 rounded-lg font-semibold ${active ? 'bg-sky-500 text-black' : 'border border-[var(--border-subtle)] ' + base}`;
+        });
+      }
+
+      function computeRecCategoryTotals(rec) {
+        if (!rec) return { totalMs: 0, focusMs: 0, neutralMs: 0, distractionMs: 0 };
+        if (typeof rec.focusMs === 'number' || typeof rec.distractionMs === 'number') {
+          return {
+            totalMs: Number(rec.totalMs) || 0,
+            focusMs: Number(rec.focusMs) || 0,
+            neutralMs: Number(rec.neutralMs) || 0,
+            distractionMs: Number(rec.distractionMs) || 0
+          };
+        }
+        // Backward compatibility for older snapshots without saved category totals
+        let focusMs = 0, neutralMs = 0, distractionMs = 0;
+        (rec.apps || []).forEach(a => {
+          const ms = Number(a.durationMs) || 0;
+          const { cat } = getAppCategory(a.packageName, a.appName);
+          if (cat === 'focus') focusMs += ms;
+          else if (cat === 'distraction') distractionMs += ms;
+          else neutralMs += ms;
+        });
+        return { totalMs: Number(rec.totalMs) || (focusMs + neutralMs + distractionMs), focusMs, neutralMs, distractionMs };
       }
 
       async function renderUsageHistoryList() {
@@ -3334,18 +3902,126 @@ Evening | 30m | Language Practice</pre>
           listEl.innerHTML = `<div class="text-[var(--text-muted)]">No saved snapshots yet. After scanning in the APK, click "Save Today to History".</div>`;
           return;
         }
-        listEl.innerHTML = rows.slice(0, 14).map(rec => `
-          <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div class="font-semibold tabular-nums">${escapeHtml(rec.date)}</div>
-              <div class="text-[10px] text-[var(--text-muted)]">${(rec.apps || []).slice(0, 3).map(a => `${escapeHtml(a.appName)} ${formatDurationMs(a.durationMs)}`).join(' • ') || 'No apps'}</div>
+        listEl.innerHTML = rows.slice(0, 14).map((rec, i) => {
+          const totals = computeRecCategoryTotals(rec);
+          const prev = rows[i + 1] ? computeRecCategoryTotals(rows[i + 1]) : null;
+          let deltaHtml = '';
+          if (prev && prev.totalMs > 0) {
+            const diff = totals.totalMs - prev.totalMs;
+            const sign = diff > 0 ? '+' : diff < 0 ? '−' : '';
+            const cls = diff > 0 ? 'text-rose-300' : diff < 0 ? 'text-emerald-300' : 'text-[var(--text-muted)]';
+            deltaHtml = `<span class="text-[9px] ${cls} ml-1">${sign}${formatDurationMs(Math.abs(diff))}</span>`;
+          }
+          return `
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-semibold tabular-nums">${escapeHtml(rec.date)}</div>
+                <div class="text-[10px] text-[var(--text-muted)]">
+                  <span class="text-emerald-300">${formatDurationMs(totals.focusMs)} focus</span> • <span class="text-rose-300">${formatDurationMs(totals.distractionMs)} dist</span>
+                  ${(rec.apps || []).slice(0, 2).map(a => ` • ${escapeHtml(a.appName)}`).join('')}
+                </div>
+              </div>
+              <div class="text-right tabular-nums">
+                <div class="font-bold text-sky-300">${formatDurationMs(totals.totalMs)}${deltaHtml}</div>
+                <div class="text-[10px] text-[var(--text-muted)]">${rec.sessionCount || 0} sessions</div>
+              </div>
             </div>
-            <div class="text-right tabular-nums">
-              <div class="font-bold text-sky-300">${formatDurationMs(rec.totalMs || 0)}</div>
-              <div class="text-[10px] text-[var(--text-muted)]">${rec.sessionCount || 0} sessions</div>
+          `;
+        }).join('');
+      }
+
+      async function renderAnalyzeUsageTrendCard() {
+        const card = document.getElementById('analyzeUsageTrendCard');
+        if (!card) return;
+        const rows = (await idbGetAll('usageHistory')).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        usageHistoryCache = rows;
+
+        // Combine live scan for today if available
+        const map = new Map();
+        rows.forEach(r => map.set(r.date, computeRecCategoryTotals(r)));
+        if (lastUsageRawPayload) {
+          const hideLauncher = !document.getElementById('usageHideLauncher') || document.getElementById('usageHideLauncher').checked;
+          const hideSelf = !document.getElementById('usageHideSelf') || document.getElementById('usageHideSelf').checked;
+          const rep = processUsageSessions(lastUsageRawPayload.rawSessions, { hideLauncher, hideSelf });
+          map.set(lastUsageRawPayload.date || getTodayISO(), {
+            totalMs: rep.totalMs,
+            focusMs: rep.focusMs,
+            neutralMs: rep.neutralMs,
+            distractionMs: rep.distractionMs
+          });
+        }
+        const sortedDates = [...map.keys()].sort();
+        if (!sortedDates.length) {
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold flex items-center gap-1.5"><i data-lucide="smartphone" class="w-4 h-4 text-sky-400"></i> Phone Usage Trend</h3>
+              <span class="text-[10px] text-[var(--text-muted)]">IndexedDB</span>
+            </div>
+            <p class="text-xs text-[var(--text-muted)]">Scan your day in <strong>More → Phone Usage</strong> and click <strong>Save Today to History</strong> to track daily trends here.</p>
+          `;
+          refreshIcons(card);
+          return;
+        }
+        const latestDate = sortedDates[sortedDates.length - 1];
+        const latest = map.get(latestDate);
+        const prevDate = sortedDates.length >= 2 ? sortedDates[sortedDates.length - 2] : null;
+        const prev = prevDate ? map.get(prevDate) : null;
+        const recent7 = sortedDates.slice(-7).map(d => ({ date: d, ...map.get(d) }));
+        const priorPool = sortedDates.slice(0, -1).slice(-7).map(d => map.get(d));
+        const avgTotal = priorPool.length ? Math.round(priorPool.reduce((s, r) => s + r.totalMs, 0) / priorPool.length) : 0;
+        const avgDist = priorPool.length ? Math.round(priorPool.reduce((s, r) => s + r.distractionMs, 0) / priorPool.length) : 0;
+
+        const fmtDelta = (cur, base) => {
+          if (!base || base <= 0) return '<span class="text-[var(--text-muted)]">No baseline yet</span>';
+          const pct = Math.round(((cur - base) / base) * 100);
+          const cls = pct > 0 ? 'text-rose-300' : pct < 0 ? 'text-emerald-300' : 'text-[var(--text-muted)]';
+          return `<span class="font-bold ${cls}">${pct > 0 ? '+' : ''}${pct}%</span>`;
+        };
+        const maxBar = Math.max(60000, ...recent7.map(d => d.totalMs));
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold flex items-center gap-1.5"><i data-lucide="smartphone" class="w-4 h-4 text-sky-400"></i> Phone Usage Trend</h3>
+            <span class="text-[10px] text-[var(--text-muted)] tabular-nums">Latest: ${escapeHtml(latestDate)} (${sortedDates.length} day(s))</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Total (${escapeHtml(latestDate.slice(5))})</div>
+              <div class="font-bold text-sky-300 tabular-nums mt-0.5">${formatDurationMs(latest.totalMs)}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Distraction</div>
+              <div class="font-bold text-rose-300 tabular-nums mt-0.5">${formatDurationMs(latest.distractionMs)}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5" title="${avgTotal ? '7-day avg total: ' + formatDurationMs(avgTotal) : ''}">
+              <div class="text-[10px] text-[var(--text-muted)]">vs Previous Day</div>
+              <div class="tabular-nums mt-0.5">${prev ? fmtDelta(latest.totalMs, prev.totalMs) : '<span class="text-[var(--text-muted)]">Need 2 days</span>'}</div>
+            </div>
+            <div class="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-2.5">
+              <div class="text-[10px] text-[var(--text-muted)]">Distraction vs Avg</div>
+              <div class="tabular-nums mt-0.5">${priorPool.length ? fmtDelta(latest.distractionMs, avgDist) : '<span class="text-[var(--text-muted)]">Need 2 days</span>'}</div>
             </div>
           </div>
-        `).join('');
+          <div class="flex items-end gap-2 h-20 pt-2">
+            ${recent7.map(d => {
+              const hPct = d.totalMs > 0 ? Math.max(10, Math.round((d.totalMs / maxBar) * 100)) : 4;
+              const fS = d.totalMs > 0 ? Math.round((d.focusMs / d.totalMs) * 100) : 0;
+              const dS = d.totalMs > 0 ? Math.min(100 - fS, Math.round((d.distractionMs / d.totalMs) * 100)) : 0;
+              const nS = d.totalMs > 0 ? Math.max(0, 100 - fS - dS) : 0;
+              return `
+                <div class="flex-1 h-full flex flex-col justify-end items-center gap-1" title="${escapeHtml(d.date)}: ${formatDurationMs(d.totalMs)}">
+                  <div class="w-full max-w-[36px] rounded-t-md overflow-hidden flex flex-col justify-end" style="height:${hPct}%">
+                    ${dS > 0 ? `<div class="w-full bg-rose-400" style="height:${dS}%"></div>` : ''}
+                    ${nS > 0 ? `<div class="w-full bg-sky-400" style="height:${nS}%"></div>` : ''}
+                    ${fS > 0 ? `<div class="w-full bg-emerald-400" style="height:${fS}%"></div>` : ''}
+                  </div>
+                  <span class="text-[9px] text-[var(--text-muted)] tabular-nums">${escapeHtml(d.date.slice(5))}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        refreshIcons(card);
       }
 
       async function renderUsageScannerUI() {
@@ -3454,6 +4130,7 @@ Evening | 30m | Language Practice</pre>
           lastUsageRawPayload = data;
           renderUsageReport();
           await renderUsageScannerUI();
+          renderAnalyzeUsageTrendCard();
           showToast(`Scan complete — ${(data.rawSessions || []).length} raw session(s)`);
         } catch (e) {
           if (errBox) {
@@ -3496,6 +4173,7 @@ Evening | 30m | Language Practice</pre>
             daySnapshots: state.daySnapshots || {},
             dayLocks: state.dayLocks || {},
             taskLocks: state.taskLocks || {},
+            appCategories: state.appCategories || {},
             aiConfig: safeAiConfig,
             dismissedProposals: state.dismissedProposals,
             undoSnapshot: state.undoSnapshot,
@@ -5727,6 +6405,7 @@ Evening | 30m | Language Practice</pre>
 
       function renderAnalyzeView(analytics) {
         renderWeeklyReviewCard();
+        renderAnalyzeUsageTrendCard();
         document.getElementById('chartRangeLabel').textContent = analytics.trackedDaysCount > 1
           ? `Avg across ${analytics.trackedDaysCount} logged days`
           : `Active day (${state.activeDate})`;
@@ -7578,6 +8257,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             daySnapshots: state.daySnapshots || {},
             dayLocks: state.dayLocks || {},
             taskLocks: state.taskLocks || {},
+            appCategories: state.appCategories || {},
             adaptHistory: state.adaptHistory,
             settings: state.settings,
             snapshots: state.snapshots
@@ -7626,6 +8306,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
               if (data.daySnapshots && typeof data.daySnapshots === 'object') state.daySnapshots = data.daySnapshots;
               if (data.dayLocks && typeof data.dayLocks === 'object') state.dayLocks = data.dayLocks;
               if (data.taskLocks && typeof data.taskLocks === 'object') state.taskLocks = data.taskLocks;
+            if (data.appCategories && typeof data.appCategories === 'object' && !Array.isArray(data.appCategories)) state.appCategories = data.appCategories;
               if (Array.isArray(data.snapshots)) state.snapshots = data.snapshots;
               if (data.settings && typeof data.settings === 'object') {
                 state.settings = { ...state.settings, ...data.settings };
@@ -8380,6 +9061,55 @@ ${JSON.stringify(summaryObj, null, 2)}`;
           await renderDayLogView();
           showToast(added ? `Added ${added} routine block(s) to Actual Timeline` : 'All timed routine blocks already logged');
         });
+        const dayLogImportUsageBtn = document.getElementById('dayLogImportUsageBtn');
+        if (dayLogImportUsageBtn) {
+          dayLogImportUsageBtn.addEventListener('click', async () => {
+            const dateStr = state.activeDate;
+            let sessions = null;
+            if (lastUsageRawPayload && (lastUsageRawPayload.date || getTodayISO()) === dateStr) {
+              const hideLauncher = !document.getElementById('usageHideLauncher') || document.getElementById('usageHideLauncher').checked;
+              const hideSelf = !document.getElementById('usageHideSelf') || document.getElementById('usageHideSelf').checked;
+              sessions = processUsageSessions(lastUsageRawPayload.rawSessions, { hideLauncher, hideSelf }).sessions;
+            } else {
+              const rows = await idbGetAll('usageHistory');
+              const snap = rows.find(r => r.date === dateStr);
+              if (snap && Array.isArray(snap.sessions)) sessions = snap.sessions;
+            }
+            if (!sessions || !sessions.length) {
+              showToast('No phone usage data found for this date. Scan & save first.');
+              return;
+            }
+            const major = sessions.filter(s => (Number(s.durationMs) || 0) >= 10 * 60 * 1000);
+            if (!major.length) {
+              showToast('No sessions >= 10m found for this date.');
+              return;
+            }
+            const entries = [...(await loadDayLogEntries(dateStr))];
+            let added = 0;
+            major.forEach(s => {
+              const startClock = formatClockFromMs(s.start);
+              const endClock = formatClockFromMs(s.end);
+              const key = `${dateStr}|${s.packageName}|${startClock}|${endClock}`;
+              const exists = entries.some(e => e.sourceSessionKey === key || (e.start === startClock && e.end === endClock && e.title === s.appName));
+              if (!exists) {
+                const { cat } = getAppCategory(s.packageName, s.appName);
+                entries.push({
+                  id: 'dl_' + Math.random().toString(36).slice(2, 9),
+                  start: startClock,
+                  end: endClock,
+                  title: s.appName,
+                  type: 'actual',
+                  note: `Imported from Phone Usage (${cat})`,
+                  sourceSessionKey: key
+                });
+                added++;
+              }
+            });
+            await saveDayLogEntries(dateStr, entries);
+            await renderDayLogView();
+            showToast(added ? `Imported ${added} phone session(s) >= 10m` : 'All major sessions already imported');
+          });
+        }
         document.getElementById('cancelDayLogEditBtn').addEventListener('click', resetDayLogForm);
         document.getElementById('dayLogForm').addEventListener('submit', async e => {
           e.preventDefault();
@@ -8479,6 +9209,24 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             if (lastUsageRawPayload) renderUsageReport();
           });
         });
+        document.querySelectorAll('.usage-tview-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            usageTimelineView = btn.dataset.usageTview || 'hour';
+            if (lastUsageRawPayload) renderUsageReport();
+          });
+        });
+        document.querySelectorAll('.usage-mindur-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            usageMinDurationMs = Number(btn.dataset.usageMindur) || 0;
+            if (lastUsageRawPayload) renderUsageReport();
+          });
+        });
+        document.querySelectorAll('.usage-cat-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            usageAppCatFilter = btn.dataset.usageCat || 'all';
+            if (lastUsageRawPayload) renderUsageReport();
+          });
+        });
         const usageSaveBtn = document.getElementById('usageSaveSnapshotBtn');
         if (usageSaveBtn) {
           usageSaveBtn.addEventListener('click', async () => {
@@ -8489,6 +9237,10 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             const rec = {
               date: lastUsageRawPayload.date || getTodayISO(),
               totalMs: report.totalMs,
+              focusMs: report.focusMs,
+              neutralMs: report.neutralMs,
+              distractionMs: report.distractionMs,
+              hourly: report.hourly,
               sessionCount: report.sessions.length,
               apps: report.apps,
               sessions: report.sessions,
@@ -8496,6 +9248,7 @@ ${JSON.stringify(summaryObj, null, 2)}`;
             };
             const ok = await idbPut('usageHistory', rec);
             await renderUsageHistoryList();
+            renderAnalyzeUsageTrendCard();
             showToast(ok ? `Saved ${rec.date} usage to IndexedDB` : 'IndexedDB unavailable in this browser');
           });
         }
